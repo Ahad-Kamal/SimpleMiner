@@ -47,11 +47,11 @@ void Player::Render() const
 void Player::CameraControlsKeyboard( float deltaSeconds )
 {
 	Vec3 forwardVector = m_orientation.GetForwardDir_IFwd_JLeft_KUp();
-	float speedFactor = 5.f;
+	float speedFactor = 4.f;
 
 	if( g_engine->m_input->IsKeyDown( KEYCODE_SHIFT ) )
 	{
-		speedFactor *= 10.f;
+		speedFactor *= 20.f;
 	}
 
 	m_velocity = Vec3();
@@ -84,11 +84,11 @@ void Player::CameraControlsKeyboard( float deltaSeconds )
 	}
 
 	// Up and Down
-	if( g_engine->m_input->IsKeyDown( 'Z' ) )
+	if( g_engine->m_input->IsKeyDown( 'Q' ) )
 	{
 		m_velocity.z += deltaSeconds * speedFactor;
 	}
-	if( g_engine->m_input->IsKeyDown( 'C' ) )
+	if( g_engine->m_input->IsKeyDown( 'E' ) )
 	{
 		m_velocity.z -= deltaSeconds * speedFactor;
 	}
@@ -104,18 +104,6 @@ void Player::CameraControlsKeyboard( float deltaSeconds )
 	{
 		m_orientation.m_pitchDegrees += g_engine->m_input->m_cursorState.m_cursorClientDelta.y * 0.075f;
 		m_orientation.m_pitchDegrees = GetClamped( m_orientation.m_pitchDegrees, -85.f, 85.f );
-	}
-
-	// Roll
-	if( g_engine->m_input->IsKeyDown( 'E' ) )
-	{
-		m_orientation.m_rollDegrees += 90.f * deltaSeconds;
-		m_orientation.m_rollDegrees = GetClamped( m_orientation.m_rollDegrees, -45.f, 45.f );
-	}
-	if( g_engine->m_input->IsKeyDown( 'Q' ) )
-	{
-		m_orientation.m_rollDegrees -= 90.f * deltaSeconds;
-		m_orientation.m_rollDegrees = GetClamped( m_orientation.m_rollDegrees, -45.f, 45.f );
 	}
 
 	// Reset

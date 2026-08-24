@@ -1,0 +1,37 @@
+#pragma once
+
+enum class BlockType
+{
+	INVALID = -1,
+	AIR,
+	GRASS,
+	DIRT,
+	STONE,
+	COAL,
+	IRON,
+	GOLD,
+	DIAMOND,
+	WATER,
+	GLOWSTONE,
+	COBBLESTONE,
+	CHISELED_BRICK,
+	SAND,
+	SNOW,
+	ICE,
+	ACACIA_LOG,
+	ACACIA_LEAVES,
+	BIRCH_LOG,
+	BIRCH_LEAVES,
+	JUNGLE_LOG,
+	JUNGLE_LEAVES,
+	OAK_LOG,
+	OAK_LEAVES,
+	SPRUCE_LOG,
+	SPRUCE_LEAVES
+};
+
+struct Block
+{
+public:
+	BlockType type = BlockType::AIR;
+};

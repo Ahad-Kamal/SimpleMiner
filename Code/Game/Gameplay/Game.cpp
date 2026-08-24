@@ -61,7 +61,7 @@ void Game::Startup()
 
 	Vec2 worldCenter( WORLD_SIZE_X * 0.5f, WORLD_SIZE_Y * 0.5f );
 
- 	m_player = new Player( Vec3( -4.f, 0.f, 2.f ), EulerAngles() );
+ 	m_player = new Player( Vec3( -50.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	m_worldCamera->SetPosition( m_player->m_position );
 	m_worldCamera->SetOrientation( m_player->m_orientation );
 
@@ -99,7 +99,7 @@ void Game::Update()
 	DeleteGarbageEntities();
 
 	m_screenCamera->SetOrthoView( Vec2( 0.f, 0.f ), Vec2( SCREEN_SIZE_X, SCREEN_SIZE_Y ) );
-	m_worldCamera->SetPerspectiveView( 2.f, 60.f, 0.1f, 100.f );
+	m_worldCamera->SetPerspectiveView( 2.f, 60.f, 0.1f, 1000.f );
 }
 
 //-----------------------------------------------------------------------------------------------

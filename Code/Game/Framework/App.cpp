@@ -23,6 +23,7 @@ App::App()
 	EngineConfig config;
 	config.m_windowConfig.m_clientAspect = 2.f;
 	config.m_windowConfig.m_windowTitle = "Protogame3D";
+	config.m_windowConfig.m_isFullscreen = true;
 
 	g_engine = new Engine( config );
 	g_game = new Game();
@@ -255,5 +256,6 @@ void App::RestartGame()
 	g_game = nullptr;
 
 	g_game = new Game();
+	g_game->m_nextState = GAME_STATE_PLAY;
 }
 

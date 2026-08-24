@@ -348,21 +348,29 @@
     <ClCompile Include="Framework\App.cpp" />
     <ClCompile Include="Framework\GameCommon.cpp" />
     <ClCompile Include="Framework\Main_Windows.cpp" />
+    <ClCompile Include="Gameplay\Block.cpp" />
+    <ClCompile Include="Gameplay\Chunk.cpp" />
+    <ClCompile Include="Gameplay\Definitions\BlockDefinition.cpp" />
     <ClCompile Include="Gameplay\Entities\BillboardText.cpp" />
     <ClCompile Include="Gameplay\Entities\Player.cpp" />
     <ClCompile Include="Gameplay\Entities\Prop.cpp" />
     <ClCompile Include="Gameplay\Entity.cpp" />
     <ClCompile Include="Gameplay\Game.cpp" />
+    <ClCompile Include="Gameplay\World.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Framework\App.hpp" />
     <ClInclude Include="Framework\EngineBuildPreferences.hpp" />
     <ClInclude Include="Framework\GameCommon.hpp" />
+    <ClInclude Include="Gameplay\Block.hpp" />
+    <ClInclude Include="Gameplay\Chunk.hpp" />
+    <ClInclude Include="Gameplay\Definitions\BlockDefinition.hpp" />
     <ClInclude Include="Gameplay\Entities\BillboardText.hpp" />
     <ClInclude Include="Gameplay\Entities\Player.hpp" />
     <ClInclude Include="Gameplay\Entities\Prop.hpp" />
     <ClInclude Include="Gameplay\Entity.hpp" />
     <ClInclude Include="Gameplay\Game.hpp" />
+    <ClInclude Include="Gameplay\World.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

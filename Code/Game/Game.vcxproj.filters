@@ -11,6 +11,9 @@
     <Filter Include="Gameplay\Entities">
       <UniqueIdentifier>{27b29b5a-4fa1-4543-ba60-f18f0bd343b3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Gameplay\Definitions">
+      <UniqueIdentifier>{cc13aeb0-09fa-49e4-be5e-969e43434c3d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Framework\App.cpp">
@@ -37,6 +40,18 @@
     <ClCompile Include="Gameplay\Entities\BillboardText.cpp">
       <Filter>Gameplay\Entities</Filter>
     </ClCompile>
+    <ClCompile Include="Gameplay\Block.cpp">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Gameplay\Chunk.cpp">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Gameplay\World.cpp">
+      <Filter>Gameplay</Filter>
+    </ClCompile>
+    <ClCompile Include="Gameplay\Definitions\BlockDefinition.cpp">
+      <Filter>Gameplay\Definitions</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Framework\App.hpp">
@@ -62,6 +77,18 @@
     </ClInclude>
     <ClInclude Include="Gameplay\Entities\BillboardText.hpp">
       <Filter>Gameplay\Entities</Filter>
+    </ClInclude>
+    <ClInclude Include="Gameplay\Block.hpp">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Gameplay\Chunk.hpp">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Gameplay\World.hpp">
+      <Filter>Gameplay</Filter>
+    </ClInclude>
+    <ClInclude Include="Gameplay\Definitions\BlockDefinition.hpp">
+      <Filter>Gameplay\Definitions</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
