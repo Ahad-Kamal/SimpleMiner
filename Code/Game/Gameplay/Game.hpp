@@ -60,9 +60,6 @@ private:
 
 public:
 	Player*		m_player = nullptr;
-	Prop*		m_cube1 = nullptr;
-	Prop*		m_cube2 = nullptr;
-	Prop*		m_sphere = nullptr;
 	Prop*		m_grid = nullptr;
 
 	Camera*		m_worldCamera;

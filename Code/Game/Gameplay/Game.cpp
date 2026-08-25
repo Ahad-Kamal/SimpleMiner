@@ -72,18 +72,8 @@ void Game::Startup()
 	m_worldCamera->SetPosition( m_player->m_position );
 	m_worldCamera->SetOrientation( m_player->m_orientation );
 
-	m_cube1 = new Prop( Vec3( 2.f, 2.f, 0.f ), EulerAngles() );
-	m_cube2 = new Prop( Vec3( -2.f, -2.f, 0.f ), EulerAngles() );
-	CreateCube( m_cube1 );
-	CreateCube( m_cube2 );
-
-	m_sphere = new Prop( Vec3( 10.f, -5.f, 1.f ), EulerAngles() );
-	Texture* uvTest = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/TestUV.png" );
-	m_sphere->m_texture = uvTest;
-	AddVertsForSphere( m_sphere->m_vertexes, Vec3(), 1.f);
-
 	AddDebugObjects();
-	ObjTesting();
+	//ObjTesting();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -228,14 +218,6 @@ void Game::UpdateEntities( float deltaSeconds )
 
 	m_player->Update( deltaSeconds );
 
-	m_cube1->m_orientation.m_pitchDegrees += deltaSeconds * 30.f;
-	m_cube1->m_orientation.m_rollDegrees += deltaSeconds * 30.f;
-
-	unsigned int shade = static_cast<unsigned int>( m_startAlpha );
-	m_cube2->m_color = Rgba8( shade, shade, shade, 255 );
-
-	m_sphere->m_orientation.m_yawDegrees += deltaSeconds * 45.f;
-
 	AABB2 positionBox = AABB2( 1.f, 784.f, 800.f, 799.f );
 	std::string positionText = Stringf( "Position: %.2f, %.2f, %.2f", m_player->m_position.x, m_player->m_position.y, m_player->m_position.z );
 	DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
@@ -254,10 +236,6 @@ void Game::RenderEntities() const
 	g_engine->m_render->BeginCamera( *m_worldCamera );
 
 	g_engine->m_render->BindTexture( nullptr );
-	m_cube1->Render();
-	m_cube2->Render();
-
-	m_sphere->Render();
 
 	m_grid->Render();
 
