@@ -372,6 +372,9 @@
     <ClInclude Include="Gameplay\Game.hpp" />
     <ClInclude Include="Gameplay\World.hpp" />
   </ItemGroup>
+  <ItemGroup>
+    <Xml Include="..\..\Run\Data\Definitions\BlockSpriteSheet_BlockDefinitions.xml" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

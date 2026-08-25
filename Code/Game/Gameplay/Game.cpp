@@ -3,6 +3,7 @@
 #include "Game/Gameplay/Entities/Player.hpp"
 #include "Game/Gameplay/Entities/Prop.hpp"
 #include "Game/Gameplay/Entities/BillboardText.hpp"
+#include "Game/Gameplay/Definitions/BlockDefinition.hpp"
 #include "Game/Framework/App.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/VertexUtils.hpp"
@@ -22,6 +23,7 @@
 //-----------------------------------------------------------------------------------------------
 Game* g_game = nullptr;
 RandomNumberGenerator* g_rng = nullptr;
+SpriteSheet* g_terrainSpriteSheet = nullptr;
 BitmapFont* g_bitmapFont = nullptr;
 
 //-----------------------------------------------------------------------------------------------
@@ -40,6 +42,11 @@ Game::~Game()
 void Game::Startup()
 {
 	m_gameClock = new Clock( Clock::GetSystemClock() );
+
+	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/BlockSpriteSheet_32px.png" );
+	g_terrainSpriteSheet = new SpriteSheet( *terrainTexture, IntVec2( 8, 8 ) );
+
+	BlockDefinition::InitializeBlockDefs();
 
 	m_worldCamera = new Camera();
 	m_screenCamera = new Camera();

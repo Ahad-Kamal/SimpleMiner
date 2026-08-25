@@ -22,7 +22,7 @@ App::App()
 {
 	EngineConfig config;
 	config.m_windowConfig.m_clientAspect = 2.f;
-	config.m_windowConfig.m_windowTitle = "Protogame3D";
+	config.m_windowConfig.m_windowTitle = "Simple Miner";
 	config.m_windowConfig.m_isFullscreen = true;
 
 	g_engine = new Engine( config );

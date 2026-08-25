@@ -14,6 +14,9 @@
     <Filter Include="Gameplay\Definitions">
       <UniqueIdentifier>{cc13aeb0-09fa-49e4-be5e-969e43434c3d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Data">
+      <UniqueIdentifier>{2357b0a0-4726-4428-bd84-0cd0670a21d5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Framework\App.cpp">
@@ -90,5 +93,10 @@
     <ClInclude Include="Gameplay\Definitions\BlockDefinition.hpp">
       <Filter>Gameplay\Definitions</Filter>
     </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Xml Include="..\..\Run\Data\Definitions\BlockSpriteSheet_BlockDefinitions.xml">
+      <Filter>Data</Filter>
+    </Xml>
   </ItemGroup>
 </Project>
