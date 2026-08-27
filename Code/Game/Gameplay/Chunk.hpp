@@ -1,26 +1,29 @@
 #pragma once
 #include "Game/Gameplay/Block.hpp"
+#include "Game/Gameplay/Definitions/BlockDefinition.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
 class VertexBuffer;
 class IndexBuffer;
+class World;
 
 //-----------------------------------------------------------------------------------------------
 class Chunk
 {
 public:
 	Chunk() = delete;
-	Chunk( IntVec2 chunkCoord );
+	Chunk( IntVec2 const& chunkCoord, World* owner );
 	~Chunk();
 
 	void Update();
 	void Render() const;
 
 	void CreateBlocks();
-	void CreateBlock( int xLength, int yWidth, int zHeight );
+	void CreateBlock( IntVec3 const& coord, int terrainHeight );
 
+	void AddVertsForBlock( BlockDefinition blockType, Vec3 const& coord );
 	IntVec2 ChunkCoordToGlobalCoord( IntVec2 chunkCoord );
 
 public:
@@ -28,6 +31,8 @@ public:
 	IntVec2 m_chunkCoord;
 
 private:
+	World* m_owner;
+
 	VertexList m_vertices;
 	IndexList m_indices;
 
