@@ -76,6 +76,11 @@ void Chunk::CreateBlocks()
 				{
 					CreateBlock( IntVec3( globalPos.x, globalPos.y, z ), terrainHeightZ );
 				}
+				else
+				{
+					Block newBlock = Block( BlockType::AIR );
+					m_blocks.push_back( newBlock );
+				}
 			}
 		}
 	}
@@ -90,9 +95,6 @@ void Chunk::CreateBlocks()
 // Note: Do Blocks need to know their coords?
 void Chunk::CreateBlock( IntVec3 const& coord, int terrainHeight )
 {
-	Block newBlock = Block( BlockType::STONE );
-	m_blocks.push_back( newBlock );
-
 	//int colorLayer = zHeight % 6;
 	float xCoord = static_cast<float>( coord.x );
 	float yCoord = static_cast<float>( coord.y );
@@ -111,30 +113,44 @@ void Chunk::CreateBlock( IntVec3 const& coord, int terrainHeight )
 
 	if( zCoord == terrainHeight - 1 )
 	{
+		Block newBlock = Block( BlockType::GRASS );
+		m_blocks.push_back( newBlock );
 		AddVertsForBlock( grassDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
 	else if( randDirtNum >= ( terrainHeight - zCoord ) )
 	{
+		Block newBlock = Block( BlockType::DIRT );
+		m_blocks.push_back( newBlock );
 		AddVertsForBlock( dirtDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
 	else if( randNum < 50 )
 	{
+		Block newBlock = Block( BlockType::COAL );
+		m_blocks.push_back( newBlock );
 		AddVertsForBlock( coalDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
 	else if( randNum < 70 )
 	{
+		Block newBlock = Block( BlockType::IRON );
+		m_blocks.push_back( newBlock );
 		AddVertsForBlock( ironDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
 	else if( randNum < 75 )
 	{
+		Block newBlock = Block( BlockType::GOLD );
+		m_blocks.push_back( newBlock );
 		AddVertsForBlock( goldDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
 	else if( randNum < 76 )
 	{
+		Block newBlock = Block( BlockType::DIAMOND );
+		m_blocks.push_back( newBlock );
 		AddVertsForBlock( diamondDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
 	else
 	{
+		Block newBlock = Block( BlockType::STONE );
+		m_blocks.push_back( newBlock );
 		AddVertsForBlock( stoneDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
 }

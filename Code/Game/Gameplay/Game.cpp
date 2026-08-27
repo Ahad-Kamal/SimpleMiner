@@ -244,7 +244,10 @@ void Game::RenderEntities() const
 
 	g_engine->m_render->BindTexture( nullptr );
 
-	m_grid->Render();
+	if( m_grid )
+	{
+		m_grid->Render();
+	}
 	m_world->Render();
 
 	g_engine->m_render->EndCamera( *m_worldCamera );
@@ -341,8 +344,8 @@ void Game::InitializeStartTriangleVerts()
 void Game::AddDebugObjects()
 {
 	// Grid
-	m_grid = new Prop( Vec3(), EulerAngles() );
-	CreateGrid();
+	//m_grid = new Prop( Vec3(), EulerAngles() );
+	//CreateGrid();
 
 	// World Basis
 	DebugAddWorldBasis( Mat44(), -1.f );
