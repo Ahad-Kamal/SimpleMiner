@@ -7,6 +7,7 @@ class World
 {
 public:
 	World();
+	~World();
 
 	void Update();
 	void Render() const;

@@ -16,10 +16,20 @@ Chunk::Chunk( IntVec2 chunkCoord )
 
 	// Create Buffers
 	// Note: maybe try guessing size?
-	g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( 1 ), sizeof( Vertex ) );
-	g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( 1 ) );
+	m_vbo = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( 1 ), sizeof( Vertex ) );
+	m_ibo = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( 1 ) );
 
 	CreateBlocks();
+}
+
+//-----------------------------------------------------------------------------------------------
+Chunk::~Chunk()
+{
+	delete m_vbo;
+	m_vbo = nullptr;
+
+	delete m_ibo;
+	m_ibo = nullptr;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -31,42 +41,52 @@ void Chunk::Update()
 //-----------------------------------------------------------------------------------------------
 void Chunk::Render() const
 {
-
+	g_engine->m_render->RenderSetup();
+	//g_engine->m_render->DrawVertexArray( m_vertices, m_indices, m_vbo, m_ibo );
+	g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_indices.size() ), m_vbo, m_ibo );
 }
 
 //-----------------------------------------------------------------------------------------------
 void Chunk::CreateBlocks()
 {
+	IntVec2 globalCoord = ChunkCoordToGlobalCoord( m_chunkCoord );
+
 	for( int z = 0; z < CHUNK_MAX_Z; z++ )
 	{
-		int terrainHeightZ = 50 + g_rng->RollRandomIntInRange( 0, 1 );
-
 		for( int y = 0; y < CHUNK_MAX_Y; y++ )
 		{
 			for( int x = 0; x < CHUNK_MAX_X; x++ )
 			{
-				IntVec2 globalPos = ChunkCoordToUnitCoord( m_chunkCoord );
-				terrainHeightZ += ( globalPos.x / 3 ) + ( globalPos.y / 5 );
+				IntVec2 globalPos = IntVec2( x + globalCoord.x, y + globalCoord.y );
+				int terrainHeightZ = 50 + ( globalPos.x / 3 ) + ( globalPos.y / 5 ) + g_rng->RollRandomIntInRange( 0, 1 );
 
 				if( z < terrainHeightZ )
 				{
-					CreateBlock( globalPos, z );
+					CreateBlock( globalPos.x, globalPos.y, z );
+				}
+				else
+				{
 				}
 			}
 		}
 	}
+
+	unsigned int numVertices = static_cast<unsigned int>( m_vertices.size() );
+	unsigned int numIndices = static_cast<unsigned int>( m_indices.size() );
+	g_engine->m_render->CopyCPUToGPU( m_vertices.data(), numVertices * sizeof( Vertex ), m_vbo);
+	g_engine->m_render->CopyCPUToGPU( m_indices.data(), numIndices * sizeof( unsigned int ), m_ibo);
 }
 
 //-----------------------------------------------------------------------------------------------
 // Note: Do Blocks need to know their coords?
-void Chunk::CreateBlock( IntVec2 bottomLeftCoord, int zHeight )
+void Chunk::CreateBlock( int xLength, int yWidth, int zHeight )
 {
 	Block newBlock = Block( BlockType::STONE );
 	m_blocks.push_back( newBlock );
 
 	int colorLayer = zHeight % 6;
-	float xCoord = static_cast<float>( bottomLeftCoord.x );
-	float yCoord = static_cast<float>( bottomLeftCoord.y );
+	float xCoord = static_cast<float>( xLength );
+	float yCoord = static_cast<float>( yWidth );
 	float zCoord = static_cast<float>( zHeight );
 	switch( colorLayer )
 	{
@@ -97,7 +117,7 @@ void Chunk::CreateBlock( IntVec2 bottomLeftCoord, int zHeight )
 }
 
 //-----------------------------------------------------------------------------------------------
-IntVec2 Chunk::ChunkCoordToUnitCoord( IntVec2 chunkCoord )
+IntVec2 Chunk::ChunkCoordToGlobalCoord( IntVec2 chunkCoord )
 {
 	int x = chunkCoord.x * 16;
 	int y = chunkCoord.y * 16;

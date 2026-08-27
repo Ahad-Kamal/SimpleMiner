@@ -13,15 +13,15 @@ class Chunk
 public:
 	Chunk() = delete;
 	Chunk( IntVec2 chunkCoord );
-	~Chunk() = default;
+	~Chunk();
 
 	void Update();
 	void Render() const;
 
 	void CreateBlocks();
-	void CreateBlock( IntVec2 bottomLeftCoord, int zHeight );
+	void CreateBlock( int xLength, int yWidth, int zHeight );
 
-	IntVec2 ChunkCoordToUnitCoord( IntVec2 chunkCoord );
+	IntVec2 ChunkCoordToGlobalCoord( IntVec2 chunkCoord );
 
 public:
 	Blocks m_blocks;
