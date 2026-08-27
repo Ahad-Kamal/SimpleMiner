@@ -78,6 +78,13 @@ void Chunk::CreateBlocks()
 				{
 					CreateBlock( IntVec3( globalPos.x, globalPos.y, z ), terrainHeightZ );
 				}
+				/*else if( z < CHUNK_MAX_Z / 2 )
+				{
+					BlockDefinition waterDef = BlockDefinition::s_blockDefs[ 8 ];
+					Block newBlock = Block( BlockType::WATER );
+					m_blocks.push_back( newBlock );
+					AddVertsForBlock( waterDef, Vec3( static_cast<float>( globalPos.x ), static_cast<float>( globalPos.y ), static_cast<float>( z ) ) );
+				}*/
 				else
 				{
 					Block newBlock = Block( BlockType::AIR );
