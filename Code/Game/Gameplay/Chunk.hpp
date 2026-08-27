@@ -2,6 +2,7 @@
 #include "Game/Gameplay/Block.hpp"
 #include "Game/Gameplay/Definitions/BlockDefinition.hpp"
 #include "Engine/Core/VertexUtils.hpp"
+#include "Engine/Math/AABB3.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -29,6 +30,7 @@ public:
 public:
 	Blocks m_blocks;
 	IntVec2 m_chunkCoord;
+	AABB3 m_bounds;
 
 private:
 	World* m_owner;
