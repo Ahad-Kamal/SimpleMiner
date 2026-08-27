@@ -4,6 +4,7 @@
 #include "Game/Gameplay/Entities/Prop.hpp"
 #include "Game/Gameplay/Entities/BillboardText.hpp"
 #include "Game/Gameplay/Definitions/BlockDefinition.hpp"
+#include "Game/Gameplay/World.hpp"
 #include "Game/Framework/App.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/VertexUtils.hpp"
@@ -73,7 +74,8 @@ void Game::Startup()
 	m_worldCamera->SetOrientation( m_player->m_orientation );
 
 	AddDebugObjects();
-	//ObjTesting();
+
+	m_world = new World();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -213,9 +215,13 @@ void Game::RenderAttractMode() const
 //-----------------------------------------------------------------------------------------------
 void Game::UpdateEntities( float deltaSeconds )
 {
-	m_time += deltaSeconds;
-	m_startAlpha = 127.5f * cosf( m_time * 2.0f ) + 127.5f;
+	if( m_currentState == GAME_STATE_ATTRACT )
+	{
+		m_time += deltaSeconds;
+		m_startAlpha = 127.5f * cosf( m_time * 2.0f ) + 127.5f;
+	}
 
+	m_world->Update();
 	m_player->Update( deltaSeconds );
 
 	AABB2 positionBox = AABB2( 1.f, 784.f, 800.f, 799.f );
@@ -238,6 +244,7 @@ void Game::RenderEntities() const
 	g_engine->m_render->BindTexture( nullptr );
 
 	m_grid->Render();
+	m_world->Render();
 
 	g_engine->m_render->EndCamera( *m_worldCamera );
 }

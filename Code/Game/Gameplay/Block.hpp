@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+
 
 //-----------------------------------------------------------------------------------------------
 enum class BlockType
@@ -35,5 +37,12 @@ enum class BlockType
 struct Block
 {
 public:
-	BlockType type = BlockType::AIR;
+	Block() = delete;
+	Block( BlockType type );
+
+public:
+	BlockType m_type = BlockType::AIR;
 };
+
+//-----------------------------------------------------------------------------------------------
+typedef std::vector<Block> Blocks;

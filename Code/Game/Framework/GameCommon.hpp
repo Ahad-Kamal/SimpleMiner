@@ -32,6 +32,11 @@ constexpr float SCREEN_CENTER_Y = SCREEN_SIZE_Y / 2.f;
 constexpr float DEBUG_LINE_THICKNESS = 0.2f;
 
 //-----------------------------------------------------------------------------------------------
+constexpr int CHUNK_MAX_X = 16;
+constexpr int CHUNK_MAX_Y = 16;
+constexpr int CHUNK_MAX_Z = 128;
+
+//-----------------------------------------------------------------------------------------------
 extern SoundID audio_music;
 extern SoundID audio_selectSound;
 extern SoundID audio_testSound;

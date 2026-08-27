@@ -16,6 +16,7 @@ class Prop;
 class BitmapFont;
 class BillboardText;
 class SpriteSheet;
+class World;
 
 //-----------------------------------------------------------------------------------------------
 extern Game* g_game;
@@ -59,6 +60,7 @@ private:
 	void ObjTesting();
 
 public:
+	World*		m_world = nullptr;
 	Player*		m_player = nullptr;
 	Prop*		m_grid = nullptr;
 
