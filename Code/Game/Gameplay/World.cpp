@@ -1,6 +1,8 @@
 #include "Game/Gameplay/World.hpp"
 #include "Game/Gameplay/Game.hpp"
+#include "Game/Gameplay/Entities/Player.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/SpriteSheet.hpp"
 
 
@@ -64,6 +66,10 @@ World::World()
 	unsigned int numIndices = static_cast<unsigned int>( m_debugIndices.size() );
 	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numVertices * sizeof( Vertex ), m_debugVBO );
 	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numIndices * sizeof( unsigned int ), m_debugIBO );
+
+	m_player = new Player( Vec3( -50.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	g_game->m_worldCamera->SetPosition( m_player->m_position );
+	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -83,12 +89,14 @@ World::~World()
 }
 
 //-----------------------------------------------------------------------------------------------
-void World::Update()
+void World::Update( float deltaSeconds )
 {
 	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
 	{
 		m_chunks[ chunkIndex ]->Update();
 	}
+
+	m_player->Update( deltaSeconds );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -98,10 +106,36 @@ void World::Render() const
 	{
 		m_chunks[ chunkIndex ]->Render();
 
-		if( m_drawDebug )
+		if( g_game->m_debugDraw )
 		{
 			g_engine->m_render->RenderSetup();
 			g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_debugIndices.size() ), m_debugVBO, m_debugIBO );
 		}
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+unsigned int World::CalculateTotalChunkVertices()
+{
+	unsigned int totalVerts = 0;
+
+	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
+	{
+		totalVerts += static_cast<unsigned int>( m_chunks[ chunkIndex ]->m_vertices.size() );
+	}
+
+	return totalVerts;
+}
+
+//-----------------------------------------------------------------------------------------------
+unsigned int World::CalculateTotalChunkIndices()
+{
+	unsigned int totalIndices = 0;
+
+	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
+	{
+		totalIndices += static_cast<unsigned int>( m_chunks[ chunkIndex ]->m_indices.size() );
+	}
+
+	return totalIndices;
 }

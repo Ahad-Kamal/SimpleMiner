@@ -61,7 +61,7 @@ private:
 
 public:
 	World*		m_world = nullptr;
-	Player*		m_player = nullptr;
+	//Player*		m_player = nullptr;
 	Prop*		m_grid = nullptr;
 
 	Camera*		m_worldCamera;
@@ -72,6 +72,7 @@ public:
 	GameState	m_currentState = GAME_STATE_INVALID;
 	GameState	m_nextState = GAME_STATE_ATTRACT;
 
+	bool m_debugDraw = false;
 
 private:
 	Vertex m_startVerts[ 3 ];

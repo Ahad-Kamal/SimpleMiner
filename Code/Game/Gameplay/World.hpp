@@ -4,6 +4,7 @@
 
 //-----------------------------------------------------------------------------------------------
 class Texture;
+class Player;
 
 //-----------------------------------------------------------------------------------------------
 class World
@@ -12,12 +13,16 @@ public:
 	World();
 	~World();
 
-	void Update();
+	void Update( float deltaSeconds );
 	void Render() const;
+
+	unsigned int CalculateTotalChunkVertices();
+	unsigned int CalculateTotalChunkIndices();
 
 public:
 	Chunks m_chunks;
 	Texture* m_chunkTexture = nullptr;
+	Player* m_player = nullptr;
 	
 private:
 	VertexList m_debugVertices;
@@ -25,6 +30,4 @@ private:
 
 	VertexBuffer* m_debugVBO;
 	IndexBuffer* m_debugIBO;
-
-	bool m_drawDebug = false;
 };

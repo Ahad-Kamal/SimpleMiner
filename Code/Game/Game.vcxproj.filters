@@ -40,9 +40,6 @@
     <ClCompile Include="Gameplay\Entities\Prop.cpp">
       <Filter>Gameplay\Entities</Filter>
     </ClCompile>
-    <ClCompile Include="Gameplay\Entities\BillboardText.cpp">
-      <Filter>Gameplay\Entities</Filter>
-    </ClCompile>
     <ClCompile Include="Gameplay\Block.cpp">
       <Filter>Gameplay</Filter>
     </ClCompile>
@@ -76,9 +73,6 @@
       <Filter>Gameplay\Entities</Filter>
     </ClInclude>
     <ClInclude Include="Gameplay\Entities\Prop.hpp">
-      <Filter>Gameplay\Entities</Filter>
-    </ClInclude>
-    <ClInclude Include="Gameplay\Entities\BillboardText.hpp">
       <Filter>Gameplay\Entities</Filter>
     </ClInclude>
     <ClInclude Include="Gameplay\Block.hpp">

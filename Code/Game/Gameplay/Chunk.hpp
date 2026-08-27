@@ -13,6 +13,8 @@ class World;
 //-----------------------------------------------------------------------------------------------
 class Chunk
 {
+	friend World;
+
 public:
 	Chunk() = delete;
 	Chunk( IntVec2 const& chunkCoord, World* owner );

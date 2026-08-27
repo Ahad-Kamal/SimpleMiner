@@ -351,7 +351,6 @@
     <ClCompile Include="Gameplay\Block.cpp" />
     <ClCompile Include="Gameplay\Chunk.cpp" />
     <ClCompile Include="Gameplay\Definitions\BlockDefinition.cpp" />
-    <ClCompile Include="Gameplay\Entities\BillboardText.cpp" />
     <ClCompile Include="Gameplay\Entities\Player.cpp" />
     <ClCompile Include="Gameplay\Entities\Prop.cpp" />
     <ClCompile Include="Gameplay\Entity.cpp" />
@@ -365,7 +364,6 @@
     <ClInclude Include="Gameplay\Block.hpp" />
     <ClInclude Include="Gameplay\Chunk.hpp" />
     <ClInclude Include="Gameplay\Definitions\BlockDefinition.hpp" />
-    <ClInclude Include="Gameplay\Entities\BillboardText.hpp" />
     <ClInclude Include="Gameplay\Entities\Player.hpp" />
     <ClInclude Include="Gameplay\Entities\Prop.hpp" />
     <ClInclude Include="Gameplay\Entity.hpp" />

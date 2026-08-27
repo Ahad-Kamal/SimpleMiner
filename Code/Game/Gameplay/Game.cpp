@@ -2,7 +2,6 @@
 #include "Game/Gameplay/Entity.hpp"
 #include "Game/Gameplay/Entities/Player.hpp"
 #include "Game/Gameplay/Entities/Prop.hpp"
-#include "Game/Gameplay/Entities/BillboardText.hpp"
 #include "Game/Gameplay/Definitions/BlockDefinition.hpp"
 #include "Game/Gameplay/World.hpp"
 #include "Game/Framework/App.hpp"
@@ -43,6 +42,7 @@ Game::~Game()
 //-----------------------------------------------------------------------------------------------
 void Game::Startup()
 {
+	g_game = this;
 	m_gameClock = new Clock( Clock::GetSystemClock() );
 
 	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/BlockSpriteSheet_32px.png" );
@@ -53,7 +53,6 @@ void Game::Startup()
 	m_worldCamera = new Camera();
 	m_screenCamera = new Camera();
 
-	//m_worldCamera->SetOrthoView( Vec2( -WORLD_CENTER_X, -WORLD_CENTER_Y ), Vec2( WORLD_CENTER_X, WORLD_CENTER_Y ) );
 	m_worldCamera->SetPerspectiveView( 2.f, 60.f, 0.1f, 1000.f );
 	m_worldCamera->SetCameraToRenderTransform( Mat44::DirectXCameraToRenderMatrix );
 
@@ -70,9 +69,9 @@ void Game::Startup()
 
 	Vec2 worldCenter( WORLD_SIZE_X * 0.5f, WORLD_SIZE_Y * 0.5f );
 
- 	m_player = new Player( Vec3( -50.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
-	m_worldCamera->SetPosition( m_player->m_position );
-	m_worldCamera->SetOrientation( m_player->m_orientation );
+	//m_player = new Player( Vec3( -50.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	//m_worldCamera->SetPosition( m_player->m_position );
+	//m_worldCamera->SetOrientation( m_player->m_orientation );
 
 	AddDebugObjects();
 
@@ -222,18 +221,21 @@ void Game::UpdateEntities( float deltaSeconds )
 		m_startAlpha = 127.5f * cosf( m_time * 2.0f ) + 127.5f;
 	}
 
-	m_world->Update();
-	m_player->Update( deltaSeconds );
+	m_world->Update( deltaSeconds );
+	//m_player->Update( deltaSeconds );
 
-	AABB2 positionBox = AABB2( 1.f, 784.f, 800.f, 799.f );
-	std::string positionText = Stringf( "Position: %.2f, %.2f, %.2f", m_player->m_position.x, m_player->m_position.y, m_player->m_position.z );
-	DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+	// Note: update this to properly scale with screen size
+	if( m_debugDraw )
+	{
+		AABB2 positionBox = AABB2( 162.f, 784.f, 800.f, 799.f );
+		std::string positionText = Stringf( "Chunks: %d Vertices: %d Indices: %d", m_world->m_chunks.size(), m_world->CalculateTotalChunkVertices(), m_world->CalculateTotalChunkIndices() );
+		DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+	}
 
-	AABB2 timeBox = AABB2( 800.f, 784.f, 1599.f, 799.f );
+	AABB2 timeBox = AABB2( 800.f, 784.f, 1439.f, 799.f );
 	float totalSeconds = static_cast<float>( Clock::GetSystemClock().GetTotalSeconds() );
 	float framesPerSecond = static_cast<float>( Clock::GetSystemClock().GetFrameCount() ) / totalSeconds;
-	float timeScale = static_cast<float>( Clock::GetSystemClock().GetTimeScale() );
-	std::string timeText = Stringf( "Time: %.2f FPS: %.1f Scale: %.2f", totalSeconds, framesPerSecond, timeScale );
+	std::string timeText = Stringf( "Time: %.2f FPS: %.1f", totalSeconds, framesPerSecond );
 	DebugAddScreenText( timeText, timeBox, 15.f, Vec2( 1.f, 0.f ), 0.f );
 }
 
@@ -261,7 +263,12 @@ void Game::UpdateKeyboardInput()
 		return;
 	}
 
-	if( g_engine->m_input->WasKeyJustPressed( '1' ) )
+	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_F2 ) )
+	{
+		m_debugDraw = !m_debugDraw;
+	}
+
+	/*if( g_engine->m_input->WasKeyJustPressed( '1' ) )
 	{
 		Vec3 endPosition = m_player->m_position + ( m_player->GetModelToWorldTransform().GetIBasis3D() * 20.f );
 		DebugAddWorldCylinder( Vec3( m_player->m_position ), endPosition,
@@ -303,7 +310,7 @@ void Game::UpdateKeyboardInput()
 		AABB2 textBox = AABB2( 1.f, 770.f, 800.f, 785.f );
 		std::string text = Stringf( "Camera Orientation: %.2f, %.2f, %.2f", m_worldCamera->GetOrientation().m_rollDegrees, m_worldCamera->GetOrientation().m_pitchDegrees, m_worldCamera->GetOrientation().m_yawDegrees );
 		DebugAddScreenText( text, textBox, 15.f, Vec2( 0.f, 1.f ), 5.f );
-	}
+	}*/
 }
 
 //-----------------------------------------------------------------------------------------------
