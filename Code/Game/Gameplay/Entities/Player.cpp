@@ -35,12 +35,31 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 
 	g_game->m_worldCamera->SetPosition( m_position );
 	g_game->m_worldCamera->SetOrientation( m_orientation );
+
+	// Debug Basis
+	Vec3 forwardVector = GetModelToWorldTransform().GetIBasis3D().GetNormalized();
+	Vec3 basisPos = m_position + ( forwardVector * 50.f );
+
+	Vec3 xArrowMid = Vec3( basisPos.x + 0.9f, basisPos.y, basisPos.z );
+	Vec3 xArrowEnd = Vec3( basisPos.x + 1.25f, basisPos.y, basisPos.z );
+	Vec3 yArrowMid = Vec3( basisPos.x, basisPos.y + 0.9f, basisPos.z );
+	Vec3 yArrowEnd = Vec3( basisPos.x, basisPos.y + 1.25f, basisPos.z );
+	Vec3 zArrowMid = Vec3( basisPos.x, basisPos.y, basisPos.z + 0.9f );
+	Vec3 zArrowEnd = Vec3( basisPos.x, basisPos.y, basisPos.z + 1.25f );
+
+	m_debugVertices.clear();
+	AddVertsForArrow3D( m_debugVertices, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED );
+	AddVertsForArrow3D( m_debugVertices, basisPos, yArrowMid, yArrowEnd, 0.25f, 32, Rgba8::GREEN );
+	AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE );
 }
 
 //-----------------------------------------------------------------------------------------------
 void Player::Render() const
 {
-
+	g_engine->m_render->RenderSetup();
+	g_engine->m_render->ChangeDepthMode( DepthMode::READ_ONLY_ALWAYS );
+	g_engine->m_render->DrawVertexArray( m_debugVertices );
+	g_engine->m_render->ChangeDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
 }
 
 //-----------------------------------------------------------------------------------------------

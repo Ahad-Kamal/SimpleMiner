@@ -112,6 +112,8 @@ void World::Render() const
 			g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_debugIndices.size() ), m_debugVBO, m_debugIBO );
 		}
 	}
+
+	m_player->Render();
 }
 
 //-----------------------------------------------------------------------------------------------

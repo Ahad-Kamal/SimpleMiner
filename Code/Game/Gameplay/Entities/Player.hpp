@@ -1,5 +1,6 @@
 #pragma once
 #include "Game/Gameplay/Entity.hpp"
+#include "Engine/Core/VertexUtils.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -17,4 +18,7 @@ public:
 
 	void CameraControlsKeyboard( float deltaSeconds );
 	void CameraControlsController( float deltaSeconds );
+
+private:
+	VertexList m_debugVertices;
 };

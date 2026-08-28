@@ -355,21 +355,21 @@ void Game::AddDebugObjects()
 	//CreateGrid();
 
 	// World Basis
-	DebugAddWorldBasis( Mat44(), -1.f );
+	DebugAddWorldBasis( Mat44(), -1.f, 0.25f, 3.f, DebugRenderMode::ALWAYS );
 
 	// X axis text
 	Mat44 xMatrix = Mat44();
 	xMatrix.AppendTranslation3D( Vec3( 6.f, 0.f, 1.f ) );
 	xMatrix.AppendZRotation( -90.f );
 	std::string xAxisText = "x - forward";
-	DebugAddWorldText( xAxisText, xMatrix, 1.f, Vec2( 0.5f, 0.5f ), -1.f, Rgba8::RED, Rgba8::RED );
+	DebugAddWorldText( xAxisText, xMatrix, 1.f, Vec2( 0.5f, 0.5f ), -1.f, Rgba8::RED, Rgba8::RED, DebugRenderMode::ALWAYS );
 
 	// Y axis text
 	Mat44 yMatrix = Mat44();
 	yMatrix.AppendTranslation3D( Vec3( 0.f, 4.f, 1.f ) );
 	yMatrix.AppendZRotation( 180.f );
 	std::string yAxisText = "y - left ";
-	DebugAddWorldText( yAxisText, yMatrix, 1.f, Vec2( 0.5f, 0.5f ), -1.f, Rgba8::GREEN, Rgba8::GREEN );
+	DebugAddWorldText( yAxisText, yMatrix, 1.f, Vec2( 0.5f, 0.5f ), -1.f, Rgba8::GREEN, Rgba8::GREEN, DebugRenderMode::ALWAYS );
 
 	// Z axis text
 	Mat44 zMatrix = Mat44();
@@ -377,7 +377,7 @@ void Game::AddDebugObjects()
 	zMatrix.AppendXRotation( 90.f );
 	zMatrix.AppendYRotation( 180.f );
 	std::string zAxisText = " z - up";
-	DebugAddWorldText( zAxisText, zMatrix, 1.f, Vec2( 0.5f, 0.5f ), -1.f, Rgba8::BLUE, Rgba8::BLUE );
+	DebugAddWorldText( zAxisText, zMatrix, 1.f, Vec2( 0.5f, 0.5f ), -1.f, Rgba8::BLUE, Rgba8::BLUE, DebugRenderMode::ALWAYS );
 }
 
 //-----------------------------------------------------------------------------------------------
