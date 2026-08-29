@@ -194,3 +194,9 @@ IntVec2 Chunk::ChunkCoordToGlobalCoord( IntVec2 chunkCoord )
 
 	return IntVec2( x, y );
 }
+
+//-----------------------------------------------------------------------------------------------
+int Chunk::GlobalPositionToBlockIndex( IntVec3 globalPos )
+{
+	return globalPos.x | globalPos.y << BITS_X | globalPos.z << ( BITS_X + BITS_Y );
+}
