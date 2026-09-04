@@ -23,9 +23,9 @@ Chunk::Chunk( IntVec2 const& chunkCoord, World* owner )
 	m_ibo = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( 1 ) );
 
 	CreateBlocks();
-	IntVec2 globalCoord = ChunkCoordToGlobalCoord( m_chunkCoord );
+	IntVec2 globalCoord = ChunkCoordsToGlobalCoords( m_chunkCoord );
 	Vec3 globalPos = Vec3( static_cast<float>( globalCoord.x ), static_cast<float>( globalCoord.y ), 0.f ); 
-	m_bounds = AABB3( globalPos, Vec3( globalPos.x + CHUNK_MAX_X, globalPos.y + CHUNK_MAX_Y, globalPos.z + CHUNK_MAX_Z ) );
+	m_bounds = AABB3( globalPos, Vec3( globalPos.x + CHUNK_SIZE_X, globalPos.y + CHUNK_SIZE_Y, globalPos.z + CHUNK_SIZE_Z ) );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -57,7 +57,7 @@ void Chunk::Render() const
 //-----------------------------------------------------------------------------------------------
 void Chunk::CreateBlocks()
 {
-	IntVec2 globalCoord = ChunkCoordToGlobalCoord( m_chunkCoord );
+	IntVec2 globalCoord = ChunkCoordsToGlobalCoords( m_chunkCoord );
 
 	int randValues[ 256 ];
 	for( int i = 0; i < 256; i++ )
@@ -65,11 +65,11 @@ void Chunk::CreateBlocks()
 		randValues[ i ] = g_rng->RollRandomIntInRange( 0, 1 );
 	}
 
-	for( int z = 0; z < CHUNK_MAX_Z; z++ )
+	for( int z = 0; z < CHUNK_SIZE_Z; z++ )
 	{
-		for( int y = 0; y < CHUNK_MAX_Y; y++ )
+		for( int y = 0; y < CHUNK_SIZE_Y; y++ )
 		{
-			for( int x = 0; x < CHUNK_MAX_X; x++ )
+			for( int x = 0; x < CHUNK_SIZE_X; x++ )
 			{
 				IntVec2 globalPos = IntVec2( x + globalCoord.x, y + globalCoord.y );
 				int terrainHeightZ = 50 + ( globalPos.x / 3 ) + ( globalPos.y / 5 ) + randValues[ x * y ];
@@ -184,19 +184,4 @@ void Chunk::AddVertsForBlock( BlockDefinition blockType, Vec3 const& coord )
 	AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8::WHITE, topUVs );
 	// -Z Face
 	AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Rgba8::WHITE, bottomUVs );
-}
-
-//-----------------------------------------------------------------------------------------------
-IntVec2 Chunk::ChunkCoordToGlobalCoord( IntVec2 chunkCoord )
-{
-	int x = chunkCoord.x * 16;
-	int y = chunkCoord.y * 16;
-
-	return IntVec2( x, y );
-}
-
-//-----------------------------------------------------------------------------------------------
-int Chunk::GlobalPositionToBlockIndex( IntVec3 globalPos )
-{
-	return globalPos.x | globalPos.y << BITS_X | globalPos.z << ( BITS_X + BITS_Y );
 }

@@ -27,9 +27,6 @@ public:
 	void CreateBlock( IntVec3 const& coord, int terrainHeight );
 	void AddVertsForBlock( BlockDefinition blockType, Vec3 const& coord );
 
-	IntVec2 ChunkCoordToGlobalCoord( IntVec2 chunkCoord );
-	int GlobalPositionToBlockIndex( IntVec3 globalPos );
-
 public:
 	Blocks m_blocks;
 	IntVec2 m_chunkCoord;
