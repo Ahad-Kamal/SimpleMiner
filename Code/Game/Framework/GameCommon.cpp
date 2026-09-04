@@ -73,8 +73,6 @@ int GlobalCoordsToIndex( int x, int y, int z )
 	z = z % 128;
 
 	return x | y << CHUNK_BITS_X | z << ( CHUNK_BITS_X + CHUNK_BITS_Y );
-
-	return 0;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -125,6 +123,8 @@ IntVec3 GetGlobalCoords( const Vec3& position )
 	int x = static_cast<int>( position.x );
 	int y = static_cast<int>( position.y );
 	int z = static_cast<int>( position.z );
+
+	return IntVec3( x, y, z );
 }
 
 //-----------------------------------------------------------------------------------------------
