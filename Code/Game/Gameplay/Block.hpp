@@ -21,6 +21,7 @@ enum class BlockType
 	SAND,
 	SNOW,
 	ICE,
+	OBSIDIAN,
 	ACACIA_LOG,
 	ACACIA_LEAVES,
 	BIRCH_LOG,
@@ -30,7 +31,8 @@ enum class BlockType
 	OAK_LOG,
 	OAK_LEAVES,
 	SPRUCE_LOG,
-	SPRUCE_LEAVES
+	SPRUCE_LEAVES,
+	LAVA
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -39,6 +41,7 @@ struct Block
 public:
 	Block() = delete;
 	Block( BlockType type );
+
 
 public:
 	BlockType m_type = BlockType::AIR;

@@ -10,12 +10,19 @@
 
 //-----------------------------------------------------------------------------------------------
 Chunk::Chunk( IntVec2 const& chunkCoord, World* owner )
-	: m_chunkCoord( chunkCoord )
+	: m_coords( chunkCoord )
 	, m_owner( owner )
 {
 	// Reserve space for vector
 	// 16x16x128
-	m_blocks.reserve( 32768 );
+	m_blocks.reserve( BLOCKS_PER_CHUNK );
+
+	//// Create empty blocks
+	//for( int blockIndex = 0; blockIndex < BLOCKS_PER_CHUNK; blockIndex++ )
+	//{
+	//	Block newBlock = Block( BlockType::STONE );
+	//	m_blocks.push_back( newBlock );
+	//}
 
 	// Create Buffers
 	// Note: maybe try guessing size?
@@ -23,7 +30,7 @@ Chunk::Chunk( IntVec2 const& chunkCoord, World* owner )
 	m_ibo = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( 1 ) );
 
 	CreateBlocks();
-	IntVec2 globalCoord = ChunkCoordsToGlobalCoords( m_chunkCoord );
+	IntVec2 globalCoord = ChunkCoordsToGlobalCoords( m_coords );
 	Vec3 globalPos = Vec3( static_cast<float>( globalCoord.x ), static_cast<float>( globalCoord.y ), 0.f ); 
 	m_bounds = AABB3( globalPos, Vec3( globalPos.x + CHUNK_SIZE_X, globalPos.y + CHUNK_SIZE_Y, globalPos.z + CHUNK_SIZE_Z ) );
 }
@@ -57,7 +64,7 @@ void Chunk::Render() const
 //-----------------------------------------------------------------------------------------------
 void Chunk::CreateBlocks()
 {
-	IntVec2 globalCoord = ChunkCoordsToGlobalCoords( m_chunkCoord );
+	IntVec3 globalCoords = ChunkCoordsToGlobalCoords( m_coords );
 
 	int randValues[ 256 ];
 	for( int i = 0; i < 256; i++ )
@@ -71,7 +78,7 @@ void Chunk::CreateBlocks()
 		{
 			for( int x = 0; x < CHUNK_SIZE_X; x++ )
 			{
-				IntVec2 globalPos = IntVec2( x + globalCoord.x, y + globalCoord.y );
+				IntVec2 globalPos = IntVec2( x + globalCoords.x, y + globalCoords.y );
 				int terrainHeightZ = 50 + ( globalPos.x / 3 ) + ( globalPos.y / 5 ) + randValues[ x * y ];
 
 				if( z < terrainHeightZ )
@@ -90,6 +97,9 @@ void Chunk::CreateBlocks()
 					Block newBlock = Block( BlockType::AIR );
 					m_blocks.push_back( newBlock );
 				}
+
+				//BlockType type = m_blocks[ GlobalCoordsToIndex( globalCoords ) ].m_type;
+				//CreateBlock( globalCoords, type );
 			}
 		}
 	}
@@ -102,12 +112,12 @@ void Chunk::CreateBlocks()
 
 //-----------------------------------------------------------------------------------------------
 // Note: Do Blocks need to know their coords?
-void Chunk::CreateBlock( IntVec3 const& coord, int terrainHeight )
+void Chunk::CreateBlock( IntVec3 const& globalCoord, int terrainHeight )
 {
 	//int colorLayer = zHeight % 6;
-	float xCoord = static_cast<float>( coord.x );
-	float yCoord = static_cast<float>( coord.y );
-	float zCoord = static_cast<float>( coord.z );
+	float xCoord = static_cast<float>( globalCoord.x );
+	float yCoord = static_cast<float>( globalCoord.y );
+	float zCoord = static_cast<float>( globalCoord.z );
 
 	BlockDefinition grassDef = BlockDefinition::s_blockDefs[ 1 ];
 	BlockDefinition dirtDef = BlockDefinition::s_blockDefs[ 2 ];
@@ -162,6 +172,17 @@ void Chunk::CreateBlock( IntVec3 const& coord, int terrainHeight )
 		m_blocks.push_back( newBlock );
 		AddVertsForBlock( stoneDef, Vec3( xCoord, yCoord, zCoord ) );
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::CreateBlock( IntVec3 const& globalCoord, BlockType type )
+{
+	float xCoord = static_cast<float>( globalCoord.x );
+	float yCoord = static_cast<float>( globalCoord.y );
+	float zCoord = static_cast<float>( globalCoord.z );
+
+	BlockDefinition blockDef = BlockDefinition::s_blockDefs[ static_cast<int>( type ) ];
+	AddVertsForBlock( blockDef, Vec3( xCoord, yCoord, zCoord ) );
 }
 
 //-----------------------------------------------------------------------------------------------

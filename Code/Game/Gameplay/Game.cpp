@@ -45,7 +45,7 @@ void Game::Startup()
 	g_game = this;
 	m_gameClock = new Clock( Clock::GetSystemClock() );
 
-	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/BlockSpriteSheet_32px.png" );
+	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/BlockSpriteSheet_Classic_Faithful_32x.png" );
 	g_terrainSpriteSheet = new SpriteSheet( *terrainTexture, IntVec2( 8, 8 ) );
 
 	BlockDefinition::InitializeBlockDefs();
@@ -228,8 +228,12 @@ void Game::UpdateEntities( float deltaSeconds )
 	if( m_debugDraw )
 	{
 		AABB2 positionBox = AABB2( 162.f, 784.f, 800.f, 799.f );
-		std::string positionText = Stringf( "Chunks: %d Vertices: %d Indices: %d", m_world->m_chunks.size(), m_world->CalculateTotalChunkVertices(), m_world->CalculateTotalChunkIndices() );
+		std::string positionText = Stringf( "Position: %.2f, %.2f, %.2f", m_world->m_player->m_position.x, m_world->m_player->m_position.y, m_world->m_player->m_position.z );
 		DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+
+		AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
+		std::string chunkText = Stringf( "Chunks: %d Vertices: %d Indices: %d", m_world->m_chunks.size(), m_world->CalculateTotalChunkVertices(), m_world->CalculateTotalChunkIndices() );
+		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
 
 	AABB2 timeBox = AABB2( 800.f, 784.f, 1439.f, 799.f );

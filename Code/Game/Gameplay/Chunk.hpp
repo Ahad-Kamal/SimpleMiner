@@ -24,12 +24,14 @@ public:
 	void Render() const;
 
 	void CreateBlocks();
-	void CreateBlock( IntVec3 const& coord, int terrainHeight );
+	void CreateBlock( IntVec3 const& globalCoord, BlockType type );
+	void CreateBlock( IntVec3 const& globalCoord, int terrainHeight );
+
 	void AddVertsForBlock( BlockDefinition blockType, Vec3 const& coord );
 
 public:
 	Blocks m_blocks;
-	IntVec2 m_chunkCoord;
+	IntVec2 m_coords;
 	AABB3 m_bounds;
 
 private:
