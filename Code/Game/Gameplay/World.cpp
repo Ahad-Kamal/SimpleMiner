@@ -33,7 +33,8 @@ World::World()
 
 	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
 	{
-		//m_chunks[ chunkIndex ]->CreateBlocks(); 
+		GenerateBlocksForChunk( m_chunks[ chunkIndex ] );
+		m_chunks[ chunkIndex ]->CreateBlocks(); 
 
 		// Create debug view for chunks
 		{
@@ -130,7 +131,7 @@ void World::Render() const
 }
 
 //-----------------------------------------------------------------------------------------------
-void World::GenerateBlocksForChunk( Chunk chunk )
+void World::GenerateBlocksForChunk( Chunk* chunk )
 {
 	// Derive deterministic seeds for each noise channel
 	unsigned int terrainSeed = GAME_SEED;
@@ -147,12 +148,12 @@ void World::GenerateBlocksForChunk( Chunk chunk )
 	float temperatureMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
 
 	// Pass 1: compute surface & biome fields per (x,y) pillar
-	for( int indexY = 0; indexY < CHUNK_SIZE_Y - 1; indexY++ )
+	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
 	{
-		for( int indexX = 0; indexX < CHUNK_SIZE_X - 1; indexX++ )
+		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
 		{
-			int globalX = ( chunk.m_coords.x * CHUNK_SIZE_X ) + indexX;
-			int globalY = ( chunk.m_coords.y * CHUNK_SIZE_Y ) + indexY;
+			int globalX = ( chunk->m_coords.x * CHUNK_SIZE_X ) + indexX;
+			int globalY = ( chunk->m_coords.y * CHUNK_SIZE_Y ) + indexY;
 
 			float humidity = 0.5f + 0.5f * Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ), 
 				HUMIDITY_NOISE_SCALE, HUMIDITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, 
@@ -200,18 +201,18 @@ void World::GenerateBlocksForChunk( Chunk chunk )
 	}
 
 	// Pass 2: assign block types for every (x,y,z)
-	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z - 1; indexZ++ )
+	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
 	{
-		for( int indexY = 0; indexY < CHUNK_SIZE_Y - 1; indexY++ )
+		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
 		{
-			for( int indexX = 0; indexX < CHUNK_SIZE_X - 1; indexX++ )
+			for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
 			{
 				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
-				IntVec3 globalCoords = GetGlobalCoords( chunk.m_coords, localCoords );
+				IntVec3 globalCoords = GetGlobalCoords( chunk->m_coords, localCoords );
 				int index = LocalCoordsToIndex( localCoords );
 				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
 				BlockType type = BlockType::AIR;
-				Block& currentBlock = chunk.m_blocks[ index ];
+				Block& currentBlock = chunk->m_blocks[ index ];
 
 				float humidity = humidityMapXY[ indexXY ];
 				float temperature = temperatureMap[ indexXY ];

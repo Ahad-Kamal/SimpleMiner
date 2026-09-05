@@ -25,7 +25,6 @@ public:
 
 	void CreateBlocks();
 	void CreateBlock( IntVec3 const& globalCoord, BlockType type );
-	void CreateBlock( IntVec3 const& globalCoord, int terrainHeight );
 
 	void AddVertsForBlock( BlockDefinition blockType, Vec3 const& coord );
 

@@ -16,7 +16,7 @@ public:
 	void Update( float deltaSeconds );
 	void Render() const;
 
-	void GenerateBlocksForChunk( Chunk chunk );
+	void GenerateBlocksForChunk( Chunk* chunk );
 
 	unsigned int CalculateTotalChunkVertices();
 	unsigned int CalculateTotalChunkIndices();
