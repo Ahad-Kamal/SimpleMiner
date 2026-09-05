@@ -346,6 +346,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Framework\App.cpp" />
+    <ClCompile Include="Framework\BlockIterator.cpp" />
     <ClCompile Include="Framework\GameCommon.cpp" />
     <ClCompile Include="Framework\Main_Windows.cpp" />
     <ClCompile Include="Gameplay\Block.cpp" />
@@ -359,6 +360,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Framework\App.hpp" />
+    <ClInclude Include="Framework\BlockIterator.hpp" />
     <ClInclude Include="Framework\EngineBuildPreferences.hpp" />
     <ClInclude Include="Framework\GameCommon.hpp" />
     <ClInclude Include="Gameplay\Block.hpp" />

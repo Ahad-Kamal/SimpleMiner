@@ -10,6 +10,8 @@
 #include "ThirdParty/SquirrelNoise/Noise/RawNoise.hpp"
 #include <cmath>
 
+#include "../Framework/BlockIterator.hpp"
+
 
 //-----------------------------------------------------------------------------------------------
 World::World()

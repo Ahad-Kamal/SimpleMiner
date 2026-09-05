@@ -52,6 +52,9 @@
     <ClCompile Include="Gameplay\Definitions\BlockDefinition.cpp">
       <Filter>Gameplay\Definitions</Filter>
     </ClCompile>
+    <ClCompile Include="Framework\BlockIterator.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Framework\App.hpp">
@@ -86,6 +89,9 @@
     </ClInclude>
     <ClInclude Include="Gameplay\Definitions\BlockDefinition.hpp">
       <Filter>Gameplay\Definitions</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\BlockIterator.hpp">
+      <Filter>Framework</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
