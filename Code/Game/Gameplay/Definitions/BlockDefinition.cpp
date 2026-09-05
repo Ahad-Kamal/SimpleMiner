@@ -112,3 +112,9 @@ int BlockDefinition::GetSpriteIndexFromSpriteCoords( IntVec2 coords )
 {
 	return ( coords.y * s_spriteSheetDimensions.x ) + coords.x;
 }
+
+//-----------------------------------------------------------------------------------------------
+BlockDefinition BlockDefinition::GetBlockDefFromType( BlockType type )
+{
+	return s_blockDefs[ static_cast<int>( type ) ];
+}

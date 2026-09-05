@@ -19,12 +19,28 @@ Block* BlockIterator::GetBlock()
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetNorthNeighbor()
 {
+	int yCoord = IndexToLocalY( m_blockIndex );
+	if( yCoord != CHUNK_MAX_Y )
+	{
+		int newIndex = m_blockIndex + ( 1 << CHUNK_BITS_X );
+		BlockIterator newBlockIter = BlockIterator( m_chunk, newIndex );
+		return newBlockIter;
+	}
+
 	return BlockIterator();
 }
 
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetSouthNeighbor()
 {
+	int yCoord = IndexToLocalY( m_blockIndex );
+	if( yCoord != 0 )
+	{
+		int newIndex = m_blockIndex - ( 1 << CHUNK_BITS_X );
+		BlockIterator newBlockIter = BlockIterator( m_chunk, newIndex );
+		return newBlockIter;
+	}
+
 	return BlockIterator();
 }
 
@@ -37,10 +53,8 @@ BlockIterator BlockIterator::GetEastNeighbor()
 		BlockIterator newBlockIter = BlockIterator( m_chunk, m_blockIndex + 1 );
 		return newBlockIter;
 	}
-	else
-	{
-		return BlockIterator();
-	}
+
+	return BlockIterator();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -52,20 +66,34 @@ BlockIterator BlockIterator::GetWestNeighbor()
 		BlockIterator newBlockIter = BlockIterator( m_chunk, m_blockIndex - 1 );
 		return newBlockIter;
 	}
-	else
-	{
-		return BlockIterator();
-	}
+
+	return BlockIterator();
 }
 
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetAboveNeighbor()
 {
+	int zCoord = IndexToLocalZ( m_blockIndex );
+	if( zCoord != CHUNK_MAX_Z )
+	{
+		int newIndex = m_blockIndex + ( 1 << ( CHUNK_BITS_X + CHUNK_BITS_Y ) );
+		BlockIterator newBlockIter = BlockIterator( m_chunk, newIndex );
+		return newBlockIter;
+	}
 
+	return BlockIterator();
 }
 
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetBelowNeighbor()
 {
+	int zCoord = IndexToLocalZ( m_blockIndex );
+	if( zCoord != 0 )
+	{
+		int newIndex = m_blockIndex - ( 1 << ( CHUNK_BITS_X + CHUNK_BITS_Y ) );
+		BlockIterator newBlockIter = BlockIterator( m_chunk, newIndex );
+		return newBlockIter;
+	}
 
+	return BlockIterator();
 }

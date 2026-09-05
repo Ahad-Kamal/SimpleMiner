@@ -1,4 +1,5 @@
 #pragma once
+#include "Game/Gameplay/Block.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/AABB2.hpp"
 #include <vector>
@@ -21,6 +22,7 @@ public:
 	AABB2 GetSideUVs() const;
 
 	static int GetSpriteIndexFromSpriteCoords( IntVec2 coords );
+	static BlockDefinition GetBlockDefFromType( BlockType type );
 
 public:
 	static std::vector<BlockDefinition> s_blockDefs;

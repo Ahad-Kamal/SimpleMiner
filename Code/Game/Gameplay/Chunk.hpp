@@ -24,9 +24,9 @@ public:
 	void Render() const;
 
 	void CreateBlocks();
-	void CreateBlock( IntVec3 const& globalCoord, BlockType type );
+	void CreateBlock( IntVec3 const& globalCoord, BlockType type, int index );
 
-	void AddVertsForBlock( BlockDefinition blockType, Vec3 const& coord );
+	void AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coord, int index );
 
 public:
 	Blocks m_blocks;
