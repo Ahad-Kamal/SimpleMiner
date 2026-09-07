@@ -44,6 +44,7 @@ void Game::Startup()
 {
 	g_game = this;
 	m_gameClock = new Clock( Clock::GetSystemClock() );
+	m_gameClock->SetMaxFrameRate( 240 );
 
 	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/BlockSpriteSheet_Classic_Faithful_32x.png" );
 	g_terrainSpriteSheet = new SpriteSheet( *terrainTexture, IntVec2( 8, 8 ) );

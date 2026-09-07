@@ -83,11 +83,15 @@ void World::Update( float deltaSeconds )
 	}
 
 	// Activate new chunk, if able
-	if( m_chunks.size() < 100 )
+	if( m_chunks.size() < MAX_ACTIVE_CHUNKS )
 	{
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
 		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
-		ActivateChunk( nearestCoord );
+
+		if( nearestCoord != currentChunkCoord || m_chunks.empty() )
+		{
+			ActivateChunk( nearestCoord );
+		}
 	}
 
 	m_player->Update( deltaSeconds );
@@ -307,72 +311,74 @@ void World::GenerateBlocksForChunk( Chunk* chunk )
 }
 
 //-----------------------------------------------------------------------------------------------
-IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
+IntVec2 World::GetNextNearestCoord( IntVec2 startCoord )
 {
-	if( m_chunks.empty() )
+	if( m_chunks.find( startCoord ) == m_chunks.end() )
 	{
-		return currentCoord;
+		return startCoord;
 	}
 
-	/*IntVec2 nearestCoord;
-	int nearestDist = INT_MAX;
-
-	for( auto& [coord, chunk] : m_chunks )
+	for( int distance = 1; distance < CHUNK_ACTIVATION_RANGE; distance++ )
 	{
-		int distance = GetTaxicabDistance2D( currentCoord, coord );
-		if( distance < nearestDist )
+		for( int xOffset = -distance; xOffset <= distance; xOffset++ )
 		{
-			nearestCoord = coord;
-			nearestDist = distance;
+			int yOffset = distance - abs( xOffset );
+			IntVec2 coordA( startCoord.x + xOffset,	startCoord.y + yOffset );
+
+			if( m_chunks.find( coordA ) == m_chunks.end() )
+			{
+				return coordA;
+			}
+
+			if( yOffset != 0 )
+			{
+				IntVec2 coordB(	startCoord.x + xOffset, startCoord.y - yOffset );
+
+				if( m_chunks.find( coordB ) == m_chunks.end() )
+				{
+					return coordB;
+				}
+			}
 		}
-	}*/
-
-	// Check chunks in order from North, East, South, and West
-	IntVec2 northCoord = IntVec2( currentCoord.x, currentCoord.y + 1 );
-	bool northEmpty = m_chunks.find( northCoord ) == m_chunks.end();
-	if( northEmpty )
-	{
-		return northCoord;
 	}
 	
-	IntVec2 eastCoord = IntVec2( currentCoord.x + 1, currentCoord.y );
-	bool eastEmpty = m_chunks.find( eastCoord ) == m_chunks.end();
-	if( eastEmpty )
+	return startCoord;
+
+	/*if( m_chunks.empty() )
 	{
-		return eastCoord;
+		return startCoord;
 	}
 
-	IntVec2 southCoord = IntVec2( currentCoord.x, currentCoord.y - 1 );
-	bool southEmpty = m_chunks.find( southCoord ) == m_chunks.end();
-	if( southEmpty )
+	IntVec2 currentCoord = startCoord;
+	IntVec2 direction = IntVec2( 0, 1 );
+	int stepsTaken = 0;
+	int stepSize = 1;
+	int timesTurned = 0;
+
+	while( stepSize < CHUNK_ACTIVATION_RANGE )
 	{
-		return southCoord;
+		currentCoord += direction;
+		bool isEmpty = m_chunks.find( currentCoord ) == m_chunks.end();
+		if( isEmpty )
+		{
+			return currentCoord;
+		}
+
+		stepsTaken++;
+		if( stepsTaken >= stepSize )
+		{
+			stepsTaken = 0;
+			direction = IntVec2( -direction.y, direction.x );
+
+			timesTurned++;
+			if( timesTurned % 2 == 0 )
+			{
+				stepSize++;
+			}
+		}
 	}
 
-	IntVec2 westCoord = IntVec2( currentCoord.x - 1, currentCoord.y );
-	bool westEmpty = m_chunks.find( westCoord ) == m_chunks.end();
-	if( westEmpty )
-	{
-		return westCoord;
-	}
-	
-	size_t direction = ( m_chunks.size() - 1 ) % 4;
-	if( direction == 0 )
-	{
-		return GetNextNearestCoord( northCoord );
-	}
-	else if( direction == 1 )
-	{
-		return GetNextNearestCoord( eastCoord );
-	}
-	else if( direction == 2 )
-	{
-		return GetNextNearestCoord( southCoord );
-	}
-	else
-	{
-		return GetNextNearestCoord( westCoord );
-	}
+	return startCoord;	*/
 }
 
 //-----------------------------------------------------------------------------------------------

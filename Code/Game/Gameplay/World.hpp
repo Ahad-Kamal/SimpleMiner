@@ -37,7 +37,7 @@ public:
 
 	void ActivateChunk( IntVec2 chunkCoord );
 	void GenerateBlocksForChunk( Chunk* chunk );
-	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
+	IntVec2 GetNextNearestCoord( IntVec2 startCoord );
 	void AddDebugForChunk( IntVec2 chunkCoord );
 
 	unsigned int CalculateTotalChunkVertices();
