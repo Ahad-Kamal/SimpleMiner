@@ -57,7 +57,7 @@ void World::Update( float deltaSeconds )
 	}
 
 	// Activate new chunk, if able
-	if( m_chunks.size() < 500 )
+	if( m_chunks.size() < 500 /*&& !g_game->m_deactivateAll*/ )
 	{
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
 		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
@@ -68,6 +68,10 @@ void World::Update( float deltaSeconds )
 			AddCanidateChunks( nearestCoord );
 		}
 	}
+	else
+	{
+
+	}
 
 	m_player->Update( deltaSeconds );
 }
@@ -77,7 +81,10 @@ void World::Render() const
 {
 	for( auto& [ coord, chunk ] : m_chunks )
 	{
-		chunk->Render();
+		if( chunk->m_isActivated )
+		{
+			chunk->Render();
+		}
 
 		if( g_game->m_debugDraw )
 		{
@@ -103,6 +110,21 @@ void World::ActivateChunk( IntVec2 chunkCoord )
 	unsigned int numIndices = static_cast<unsigned int>( m_debugIndices.size() );
 	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numVertices * sizeof( Vertex ), m_debugVBO );
 	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numIndices * sizeof( unsigned int ), m_debugIBO );
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::DeactivateChunk()
+{
+
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::DeactivateAllChunks()
+{
+	for( auto& [coord, chunk] : m_chunks )
+	{
+		chunk->m_isActivated = false;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -308,37 +330,6 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 	}
 
 	return nearestCoord;
-
-	/*if( m_canidateChunks.find( startCoord ) == m_canidateChunks.end() )
-	{
-		return startCoord;
-	}
-
-	for( int distance = 1; distance < CHUNK_ACTIVATION_RANGE; distance++ )
-	{
-		for( int xOffset = -distance; xOffset <= distance; xOffset++ )
-		{
-			int yOffset = distance - abs( xOffset );
-			IntVec2 coordA( startCoord.x + xOffset,	startCoord.y + yOffset );
-
-			if( m_canidateChunks.find( coordA ) == m_canidateChunks.end() )
-			{
-				return coordA;
-			}
-
-			if( yOffset != 0 )
-			{
-				IntVec2 coordB(	startCoord.x + xOffset, startCoord.y - yOffset );
-
-				if( m_canidateChunks.find( coordB ) == m_canidateChunks.end() )
-				{
-					return coordB;
-				}
-			}
-		}
-	}
-
-	return startCoord;*/
 }
 
 //-----------------------------------------------------------------------------------------------

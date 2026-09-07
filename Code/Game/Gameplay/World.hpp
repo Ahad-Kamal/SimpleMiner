@@ -37,14 +37,18 @@ public:
 	void Render() const;
 
 	void ActivateChunk( IntVec2 chunkCoord );
+	void DeactivateChunk();
+	void DeactivateAllChunks();
+
+	unsigned int CalculateTotalChunkVertices();
+	unsigned int CalculateTotalChunkIndices();
+
+private:
 	void AddDebugForChunk( IntVec2 chunkCoord );
 	void GenerateBlocksForChunk( Chunk* chunk );
 
 	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
 	void AddCanidateChunks( IntVec2 coord );
-
-	unsigned int CalculateTotalChunkVertices();
-	unsigned int CalculateTotalChunkIndices();
 
 public:
 	ChunkMap m_chunks;

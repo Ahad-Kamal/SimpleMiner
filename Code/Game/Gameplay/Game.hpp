@@ -73,6 +73,7 @@ public:
 	GameState	m_nextState = GAME_STATE_ATTRACT;
 
 	bool m_debugDraw = false;
+	bool m_deactivateAll = false;
 
 private:
 	Vertex m_startVerts[ 3 ];
