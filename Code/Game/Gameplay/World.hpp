@@ -1,6 +1,7 @@
 #pragma once
 #include "Game/Gameplay/Chunk.hpp"
 #include <unordered_map>
+#include <unordered_set>
 
 
 //-----------------------------------------------------------------------------------------------
@@ -36,16 +37,18 @@ public:
 	void Render() const;
 
 	void ActivateChunk( IntVec2 chunkCoord );
-	void GenerateBlocksForChunk( Chunk* chunk );
-	IntVec2 GetNextNearestCoord( IntVec2 startCoord );
 	void AddDebugForChunk( IntVec2 chunkCoord );
+	void GenerateBlocksForChunk( Chunk* chunk );
+
+	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
+	void AddCanidateChunks( IntVec2 coord );
 
 	unsigned int CalculateTotalChunkVertices();
 	unsigned int CalculateTotalChunkIndices();
 
 public:
 	ChunkMap m_chunks;
-	//Chunks m_chunks;
+	std::unordered_set<IntVec2> m_canidateChunks;
 	Texture* m_chunkTexture = nullptr;
 	Player* m_player = nullptr;
 	
