@@ -33,6 +33,10 @@ public:
 	IntVec2 m_coords;
 	AABB3 m_bounds;
 
+	bool m_isDirty = false;
+	bool m_isActivated = true;
+	bool m_needsSaving = false;
+
 private:
 	World* m_owner;
 

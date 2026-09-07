@@ -2,7 +2,9 @@
 #include "Game/Gameplay/Game.hpp"
 #include "Game/Gameplay/Entities/Player.hpp"
 #include "Game/Framework/GameCommon.hpp"
+#include "Game/Framework/BlockIterator.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/SpriteSheet.hpp"
@@ -10,7 +12,6 @@
 #include "ThirdParty/SquirrelNoise/Noise/RawNoise.hpp"
 #include <cmath>
 
-#include "../Framework/BlockIterator.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -18,62 +19,31 @@ World::World()
 {
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	Chunk* chunk1 = new Chunk( IntVec2(), this );
-	m_chunks.push_back( chunk1 );
-
-	Chunk* chunk2 = new Chunk( IntVec2( 2, -1 ), this );
-	m_chunks.push_back( chunk2 );
-
-	Chunk* chunk3 = new Chunk( IntVec2( 2, 0 ), this );
-	m_chunks.push_back( chunk3 );
-
-	Chunk* chunk4 = new Chunk( IntVec2( 2, 1 ), this );
-	m_chunks.push_back( chunk4 );
-
-	Chunk* chunk5 = new Chunk( IntVec2( 0, 2 ), this );
-	m_chunks.push_back( chunk5 );
-
-	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
-	{
-		GenerateBlocksForChunk( m_chunks[ chunkIndex ] );
-		m_chunks[ chunkIndex ]->CreateBlocks(); 
-
-		// Create debug view for chunks
-		{
-			IntVec2 chunkCoord = m_chunks[ chunkIndex ]->m_coords;
-
-			float globalCoordX = static_cast<float>( chunkCoord.x * 16 );
-			float globalCoordY = static_cast<float>( chunkCoord.y * 16 );
-
-			Vec3 bbLeft = Vec3( globalCoordX, globalCoordY, 0.f );
-			Vec3 bbRight = Vec3( globalCoordX + 16.f, globalCoordY, 0.f );
-			Vec3 btRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, 0.f );
-			Vec3 btLeft = Vec3( globalCoordX, globalCoordY + 16.f, 0.f );
-
-			Vec3 tbLeft = Vec3( globalCoordX, globalCoordY, CHUNK_MAX_Z );
-			Vec3 tbRight = Vec3( globalCoordX + 16.f, globalCoordY, CHUNK_MAX_Z );
-			Vec3 ttRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, CHUNK_MAX_Z );
-			Vec3 ttLeft = Vec3( globalCoordX, globalCoordY + 16.f, CHUNK_MAX_Z );
-
-			// Debug Chunk Bottom
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, bbRight, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, btRight, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, btLeft, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, bbLeft, 0.05f, 4 );
-
-			// Debug Chunk Top
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbLeft, tbRight, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbRight, ttRight, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttRight, ttLeft, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttLeft, tbLeft, 0.05f, 4 );
-
-			// Debug Chunk Sides
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, tbLeft, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, tbRight, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, ttRight, 0.05f, 4 );
-			AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, ttLeft, 0.05f, 4 );
-		}
-	}
+	//Chunk* chunk1 = new Chunk( IntVec2(), this );
+	//m_chunks.emplace( chunk1->m_coords, chunk1 );
+	//
+	//Chunk* chunk2 = new Chunk( IntVec2( 2, -1 ), this );
+	//m_chunks.emplace( chunk2->m_coords, chunk2 );
+	//
+	//Chunk* chunk3 = new Chunk( IntVec2( 2, 0 ), this );
+	//m_chunks.emplace( chunk3->m_coords, chunk3 );
+	//
+	//Chunk* chunk4 = new Chunk( IntVec2( 2, 1 ), this );
+	//m_chunks.emplace( chunk4->m_coords, chunk4 );
+	//
+	//Chunk* chunk5 = new Chunk( IntVec2( 0, 2 ), this );
+	//m_chunks.emplace( chunk5->m_coords, chunk5 );
+	//
+	//for( auto& [ coord, chunk ] : m_chunks )
+	//{
+	//	GenerateBlocksForChunk( chunk );
+	//	chunk->CreateBlocks(); 
+	//
+	//	// Create debug view for chunks
+	//	{
+	//		AddDebugForChunk( chunk->m_coords );
+	//	}
+	//}
 
 	m_debugVBO = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( 1 ), sizeof( Vertex ) );
 	m_debugIBO = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( 1 ) );
@@ -91,10 +61,10 @@ World::World()
 //-----------------------------------------------------------------------------------------------
 World::~World()
 {
-	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
+	for( auto& [ coord, chunk ] : m_chunks )
 	{
-		delete m_chunks[ chunkIndex ];
-		m_chunks[ chunkIndex ] = nullptr;
+		delete chunk;
+		chunk = nullptr;
 	}
 
 	delete m_debugVBO;
@@ -107,9 +77,17 @@ World::~World()
 //-----------------------------------------------------------------------------------------------
 void World::Update( float deltaSeconds )
 {
-	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
+	for( auto& [ coord, chunk ] : m_chunks )
 	{
-		m_chunks[ chunkIndex ]->Update();
+		chunk->Update();
+	}
+
+	// Activate new chunk, if able
+	if( m_chunks.size() < 100 )
+	{
+		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
+		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
+		ActivateChunk( nearestCoord );
 	}
 
 	m_player->Update( deltaSeconds );
@@ -118,9 +96,9 @@ void World::Update( float deltaSeconds )
 //-----------------------------------------------------------------------------------------------
 void World::Render() const
 {
-	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
+	for( auto& [ coord, chunk ] : m_chunks )
 	{
-		m_chunks[ chunkIndex ]->Render();
+		chunk->Render();
 
 		if( g_game->m_debugDraw )
 		{
@@ -130,6 +108,22 @@ void World::Render() const
 	}
 
 	m_player->Render();
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::ActivateChunk( IntVec2 chunkCoord )
+{
+	Chunk* newChunk = new Chunk( chunkCoord, this );
+	m_chunks.emplace( newChunk->m_coords, newChunk );
+
+	GenerateBlocksForChunk( newChunk );
+	newChunk->CreateBlocks();
+	AddDebugForChunk( chunkCoord );
+
+	unsigned int numVertices = static_cast<unsigned int>( m_debugVertices.size() );
+	unsigned int numIndices = static_cast<unsigned int>( m_debugIndices.size() );
+	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numVertices * sizeof( Vertex ), m_debugVBO );
+	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numIndices * sizeof( unsigned int ), m_debugIBO );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -313,13 +307,117 @@ void World::GenerateBlocksForChunk( Chunk* chunk )
 }
 
 //-----------------------------------------------------------------------------------------------
+IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
+{
+	if( m_chunks.empty() )
+	{
+		return currentCoord;
+	}
+
+	/*IntVec2 nearestCoord;
+	int nearestDist = INT_MAX;
+
+	for( auto& [coord, chunk] : m_chunks )
+	{
+		int distance = GetTaxicabDistance2D( currentCoord, coord );
+		if( distance < nearestDist )
+		{
+			nearestCoord = coord;
+			nearestDist = distance;
+		}
+	}*/
+
+	// Check chunks in order from North, East, South, and West
+	IntVec2 northCoord = IntVec2( currentCoord.x, currentCoord.y + 1 );
+	bool northEmpty = m_chunks.find( northCoord ) == m_chunks.end();
+	if( northEmpty )
+	{
+		return northCoord;
+	}
+	
+	IntVec2 eastCoord = IntVec2( currentCoord.x + 1, currentCoord.y );
+	bool eastEmpty = m_chunks.find( eastCoord ) == m_chunks.end();
+	if( eastEmpty )
+	{
+		return eastCoord;
+	}
+
+	IntVec2 southCoord = IntVec2( currentCoord.x, currentCoord.y - 1 );
+	bool southEmpty = m_chunks.find( southCoord ) == m_chunks.end();
+	if( southEmpty )
+	{
+		return southCoord;
+	}
+
+	IntVec2 westCoord = IntVec2( currentCoord.x - 1, currentCoord.y );
+	bool westEmpty = m_chunks.find( westCoord ) == m_chunks.end();
+	if( westEmpty )
+	{
+		return westCoord;
+	}
+	
+	size_t direction = ( m_chunks.size() - 1 ) % 4;
+	if( direction == 0 )
+	{
+		return GetNextNearestCoord( northCoord );
+	}
+	else if( direction == 1 )
+	{
+		return GetNextNearestCoord( eastCoord );
+	}
+	else if( direction == 2 )
+	{
+		return GetNextNearestCoord( southCoord );
+	}
+	else
+	{
+		return GetNextNearestCoord( westCoord );
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::AddDebugForChunk( IntVec2 chunkCoord )
+{
+	float globalCoordX = static_cast<float>( chunkCoord.x * 16 );
+	float globalCoordY = static_cast<float>( chunkCoord.y * 16 );
+
+	Vec3 bbLeft = Vec3( globalCoordX, globalCoordY, 0.f );
+	Vec3 bbRight = Vec3( globalCoordX + 16.f, globalCoordY, 0.f );
+	Vec3 btRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, 0.f );
+	Vec3 btLeft = Vec3( globalCoordX, globalCoordY + 16.f, 0.f );
+
+	Vec3 tbLeft = Vec3( globalCoordX, globalCoordY, CHUNK_MAX_Z );
+	Vec3 tbRight = Vec3( globalCoordX + 16.f, globalCoordY, CHUNK_MAX_Z );
+	Vec3 ttRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, CHUNK_MAX_Z );
+	Vec3 ttLeft = Vec3( globalCoordX, globalCoordY + 16.f, CHUNK_MAX_Z );
+
+	// Debug Chunk Bottom
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, bbRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, btRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, btLeft, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, bbLeft, 0.05f, 4 );
+
+	// Debug Chunk Top
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbLeft, tbRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbRight, ttRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttRight, ttLeft, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttLeft, tbLeft, 0.05f, 4 );
+
+	// Debug Chunk Sides
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, tbLeft, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, tbRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, ttRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, ttLeft, 0.05f, 4 );
+}
+
+//-----------------------------------------------------------------------------------------------
 unsigned int World::CalculateTotalChunkVertices()
 {
 	unsigned int totalVerts = 0;
 
-	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
+	for( auto& [ coord, chunk ] : m_chunks )
 	{
-		totalVerts += static_cast<unsigned int>( m_chunks[ chunkIndex ]->m_vertices.size() );
+		totalVerts += static_cast<unsigned int>( chunk->m_vertices.size() );
 	}
 
 	return totalVerts;
@@ -330,9 +428,9 @@ unsigned int World::CalculateTotalChunkIndices()
 {
 	unsigned int totalIndices = 0;
 
-	for( unsigned int chunkIndex = 0; chunkIndex < m_chunks.size(); chunkIndex++ )
+	for( auto& [ coord, chunk ] : m_chunks )
 	{
-		totalIndices += static_cast<unsigned int>( m_chunks[ chunkIndex ]->m_indices.size() );
+		totalIndices += static_cast<unsigned int>( chunk->m_indices.size() );
 	}
 
 	return totalIndices;
