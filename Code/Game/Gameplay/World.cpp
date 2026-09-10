@@ -31,6 +31,8 @@ World::World()
 	m_player = new Player( Vec3( -50.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
+
+	m_chunks.reserve( MAX_ACTIVE_CHUNKS );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -60,7 +62,7 @@ void World::Update( float deltaSeconds )
 	}
 
 	// Activate new chunk, if able
-	if( m_chunks.size() < 1200 /*&& !g_game->m_deactivateAll*/ )
+	if( m_chunks.size() < MAX_ACTIVE_CHUNKS /*&& !g_game->m_deactivateAll*/ )
 	{
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
 		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );

@@ -236,6 +236,9 @@ void Game::UpdateEntities( float deltaSeconds )
 		std::string chunkText = Stringf( "Chunks: %d Vertices: %d Indices: %d", m_world->m_chunks.size(), m_world->CalculateTotalChunkVertices(), m_world->CalculateTotalChunkIndices() );
 		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
+	AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
+	std::string chunkText = Stringf( "Chunks: %d", m_world->m_chunks.size() );
+	DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
 	AABB2 timeBox = AABB2( 800.f, 784.f, 1439.f, 799.f );
 	float totalSeconds = static_cast<float>( Clock::GetSystemClock().GetTotalSeconds() );
