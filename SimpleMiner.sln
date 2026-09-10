@@ -15,6 +15,8 @@ Global
 		DebugInline|x86 = DebugInline|x86
 		FastBreak|x64 = FastBreak|x64
 		FastBreak|x86 = FastBreak|x86
+		Profiling|x64 = Profiling|x64
+		Profiling|x86 = Profiling|x86
 		Release|x64 = Release|x64
 		Release|x86 = Release|x86
 	EndGlobalSection
@@ -31,6 +33,10 @@ Global
 		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.FastBreak|x64.Build.0 = FastBreak|x64
 		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.FastBreak|x86.ActiveCfg = FastBreak|Win32
 		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.FastBreak|x86.Build.0 = FastBreak|Win32
+		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.Profiling|x64.ActiveCfg = Profiling|x64
+		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.Profiling|x64.Build.0 = Profiling|x64
+		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.Profiling|x86.ActiveCfg = Profiling|Win32
+		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.Profiling|x86.Build.0 = Profiling|Win32
 		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.Release|x64.ActiveCfg = Release|x64
 		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.Release|x64.Build.0 = Release|x64
 		{0D6C1A11-9EA7-462C-A2DE-A4A23B40A73E}.Release|x86.ActiveCfg = Release|Win32
@@ -47,6 +53,10 @@ Global
 		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.FastBreak|x64.Build.0 = FastBreak|x64
 		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.FastBreak|x86.ActiveCfg = FastBreak|Win32
 		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.FastBreak|x86.Build.0 = FastBreak|Win32
+		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.Profiling|x64.ActiveCfg = Profiling|x64
+		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.Profiling|x64.Build.0 = Profiling|x64
+		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.Profiling|x86.ActiveCfg = Profiling|Win32
+		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.Profiling|x86.Build.0 = Profiling|Win32
 		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.Release|x64.ActiveCfg = Release|x64
 		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.Release|x64.Build.0 = Release|x64
 		{3BACADB5-3484-43B6-8D51-BCFFA5D4CE7F}.Release|x86.ActiveCfg = Release|Win32

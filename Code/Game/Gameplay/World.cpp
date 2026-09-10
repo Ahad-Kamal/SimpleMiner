@@ -11,6 +11,7 @@
 #include "ThirdParty/SquirrelNoise/Noise/SmoothNoise.hpp"
 #include "ThirdParty/SquirrelNoise/Noise/RawNoise.hpp"
 #include <cmath>
+#include "Engine/Core/Time.hpp"
 
 
 
@@ -50,14 +51,16 @@ World::~World()
 
 //-----------------------------------------------------------------------------------------------
 void World::Update( float deltaSeconds )
-{
+{	
+	double beginTime = GetCurrentTimeSeconds();
+
 	for( auto& [ coord, chunk ] : m_chunks )
 	{
 		chunk->Update();
 	}
 
 	// Activate new chunk, if able
-	if( m_chunks.size() < MAX_ACTIVE_CHUNKS /*&& !g_game->m_deactivateAll*/ )
+	if( m_chunks.size() < 1200 /*&& !g_game->m_deactivateAll*/ )
 	{
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
 		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
@@ -65,11 +68,13 @@ void World::Update( float deltaSeconds )
 		if( nearestCoord != currentChunkCoord || m_chunks.empty() )
 		{
 			ActivateChunk( nearestCoord );
-			AddCanidateChunks( nearestCoord );
+		//	AddCanidateChunks( nearestCoord );
 		}
 	}
 
 	m_player->Update( deltaSeconds );
+	double endTime = GetCurrentTimeSeconds();
+	DebuggerPrintf( "%f\n", endTime - beginTime );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -306,7 +311,48 @@ void World::GenerateBlocksForChunk( Chunk* chunk )
 //-----------------------------------------------------------------------------------------------
 IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 {
-	if( m_canidateChunks.empty() )
+	IntVec2 nearestCoord;
+	int nearestDist = INT_MAX;
+
+	/*for( auto& [coord, chunk] : m_chunks )
+	{
+		int distanceSqrd = GetDistanceSquared2D( currentCoord, coord );
+
+		if( distanceSqrd < nearestDist )
+		{
+			nearestCoord = coord;
+			nearestDist = distanceSqrd;
+		}
+	}*/
+
+	int minX = currentCoord.x - CHUNK_ACTIVATION_RADIUS_X;
+	int maxX = currentCoord.x + CHUNK_ACTIVATION_RADIUS_X;
+	int minY = currentCoord.y - CHUNK_ACTIVATION_RADIUS_Y;
+	int maxY = currentCoord.y + CHUNK_ACTIVATION_RADIUS_Y;
+
+	for( int yCoord = minY; yCoord < maxY; yCoord++ )
+	{
+		for( int xCoord = minX; xCoord < maxX; xCoord++ )
+		{
+			IntVec2 coord = IntVec2( xCoord, yCoord );
+			int distanceSqrd = GetDistanceSquared2D( currentCoord, coord );
+
+			if( distanceSqrd < nearestDist )
+			{
+				if( m_chunks.find( coord ) == m_chunks.end() )
+				{
+					nearestCoord = coord;
+					nearestDist = distanceSqrd;
+
+				}
+
+			}
+		}
+	}
+
+	return nearestCoord;
+
+	/*if( m_canidateChunks.empty() )
 	{
 		return currentCoord;
 	}
@@ -317,7 +363,7 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 	for( IntVec2 candidateCoord : m_canidateChunks )
 	{
 		int distanceSqrd = GetDistanceSquared2D( currentCoord, candidateCoord );
-
+		
 		if( distanceSqrd < nearestDist )
 		{
 			nearestCoord = candidateCoord;
@@ -325,7 +371,7 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 		}
 	}
 
-	return nearestCoord;
+	return nearestCoord;*/
 }
 
 //-----------------------------------------------------------------------------------------------
