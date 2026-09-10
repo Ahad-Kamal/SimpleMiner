@@ -57,7 +57,7 @@ void World::Update( float deltaSeconds )
 	}
 
 	// Activate new chunk, if able
-	if( m_chunks.size() < 500 /*&& !g_game->m_deactivateAll*/ )
+	if( m_chunks.size() < MAX_ACTIVE_CHUNKS /*&& !g_game->m_deactivateAll*/ )
 	{
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
 		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
@@ -67,10 +67,6 @@ void World::Update( float deltaSeconds )
 			ActivateChunk( nearestCoord );
 			AddCanidateChunks( nearestCoord );
 		}
-	}
-	else
-	{
-
 	}
 
 	m_player->Update( deltaSeconds );
