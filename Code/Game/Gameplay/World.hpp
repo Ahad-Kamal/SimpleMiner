@@ -47,14 +47,11 @@ public:
 private:
 	void AddDebugForChunk( IntVec2 chunkCoord );
 	void GenerateBlocksForChunk( Chunk* chunk );
-
 	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
-	void AddCanidateChunks( IntVec2 coord );
 
 public:
 	ChunkMap m_chunks;
 	ChunkMap m_activeChunks;
-	std::unordered_set<IntVec2> m_canidateChunks;
 	Texture* m_chunkTexture = nullptr;
 	Player* m_player = nullptr;
 	

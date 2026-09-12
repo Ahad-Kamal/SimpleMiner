@@ -72,7 +72,6 @@ void World::Update( float deltaSeconds )
 		if( nearestCoord != currentChunkCoord || m_chunks.empty() )
 		{
 			ActivateChunk( nearestCoord );
-			//AddCanidateChunks( nearestCoord );
 		}
 	}
 	else
@@ -350,17 +349,6 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 	IntVec2 nearestCoord;
 	int nearestDist = CHUNK_ACTIVATION_RANGE;
 
-	/*for( auto& [coord, chunk] : m_chunks )
-	{
-		int distanceSqrd = GetDistanceSquared2D( currentCoord, coord );
-
-		if( distanceSqrd < nearestDist )
-		{
-			nearestCoord = coord;
-			nearestDist = distanceSqrd;
-		}
-	}*/
-
 	int minX = currentCoord.x - CHUNK_ACTIVATION_RADIUS_X;
 	int maxX = currentCoord.x + CHUNK_ACTIVATION_RADIUS_X;
 	int minY = currentCoord.y - CHUNK_ACTIVATION_RADIUS_Y;
@@ -386,61 +374,6 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 	}
 
 	return nearestCoord;
-
-	/*if( m_canidateChunks.empty() )
-	{
-		return currentCoord;
-	}
-
-	IntVec2 nearestCoord;
-	int nearestDist = INT_MAX;
-
-	for( IntVec2 candidateCoord : m_canidateChunks )
-	{
-		int distanceSqrd = GetDistanceSquared2D( currentCoord, candidateCoord );
-		
-		if( distanceSqrd < nearestDist )
-		{
-			nearestCoord = candidateCoord;
-			nearestDist = distanceSqrd;
-		}
-	}
-
-	return nearestCoord;*/
-}
-
-//-----------------------------------------------------------------------------------------------
-void World::AddCanidateChunks( IntVec2 coord )
-{
-	m_canidateChunks.erase( coord );
-	IntVec2 northNeighbor = IntVec2( coord.x, coord.y + 1 );
-	IntVec2 eastNeighbor = IntVec2( coord.x + 1, coord.y );
-	IntVec2 southNeighbor = IntVec2( coord.x, coord.y - 1 );
-	IntVec2 westNeighbor = IntVec2( coord.x - 1, coord.y );
-
-	bool northEmpty = m_chunks.find( northNeighbor ) == m_chunks.end();
-	if( northEmpty )
-	{
-		m_canidateChunks.insert( northNeighbor );
-	}
-
-	bool eastEmpty = m_chunks.find( eastNeighbor ) == m_chunks.end();
-	if( eastEmpty )
-	{
-		m_canidateChunks.insert( eastNeighbor );
-	}
-
-	bool southEmpty = m_chunks.find( southNeighbor ) == m_chunks.end();
-	if( southEmpty )
-	{
-		m_canidateChunks.insert( southNeighbor );
-	}
-
-	bool westEmpty = m_chunks.find( westNeighbor ) == m_chunks.end();
-	if( westEmpty )
-	{
-		m_canidateChunks.insert( westNeighbor );
-	}
 }
 
 //-----------------------------------------------------------------------------------------------
