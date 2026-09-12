@@ -38,7 +38,7 @@ public:
 	void Render() const;
 
 	void ActivateChunk( IntVec2 chunkCoord );
-	void DeactivateChunk();
+	void DeactivateChunk( IntVec2 chunkCoord );
 	void DeactivateAllChunks();
 
 	unsigned int CalculateTotalChunkVertices();
@@ -53,6 +53,7 @@ private:
 
 public:
 	ChunkMap m_chunks;
+	ChunkMap m_activeChunks;
 	std::unordered_set<IntVec2> m_canidateChunks;
 	Texture* m_chunkTexture = nullptr;
 	Player* m_player = nullptr;
