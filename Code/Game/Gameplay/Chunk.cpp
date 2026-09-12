@@ -26,10 +26,10 @@ Chunk::Chunk( IntVec2 const& chunkCoord, World* owner )
 	}
 
 	// Create Buffers
-	m_vertices.reserve( 25256 );
-	m_indices.reserve( 37884 );
-	m_vbo = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( 25256 ), sizeof( Vertex ) );
-	m_ibo = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( 37884 ) );
+	m_vertices.reserve( CHUNK_VERTEX_RESERVE_SIZE );
+	m_indices.reserve( CHUNK_INDEX_RESERVE_SIZE );
+	m_vbo = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( CHUNK_VERTEX_RESERVE_SIZE ), sizeof( Vertex ) );
+	m_ibo = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( CHUNK_INDEX_RESERVE_SIZE ) );
 
 	IntVec2 globalCoord = ChunkCoordsToGlobalCoords( m_coords );
 	Vec3 globalPos = Vec3( static_cast<float>( globalCoord.x ), static_cast<float>( globalCoord.y ), 0.f ); 

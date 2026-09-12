@@ -20,10 +20,10 @@ World::World()
 {
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	m_debugVertices.reserve( 465696 );
-	m_debugIndices.reserve( 1016064 );
-	m_debugVBO = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( 465696 ), sizeof( Vertex ) );
-	m_debugIBO = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( 1016064 ) );
+	m_debugVertices.reserve( DEBUG_VERTEX_RESERVE_SIZE );
+	m_debugIndices.reserve( DEBUG_INDEX_RESERVE_SIZE );
+	m_debugVBO = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( DEBUG_VERTEX_RESERVE_SIZE ), sizeof( Vertex ) );
+	m_debugIBO = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( DEBUG_INDEX_RESERVE_SIZE ) );
 
 	unsigned int numVertices = static_cast<unsigned int>( m_debugVertices.size() );
 	unsigned int numIndices = static_cast<unsigned int>( m_debugIndices.size() );
@@ -65,7 +65,7 @@ void World::Update( float deltaSeconds )
 
 	// Activate new chunk, if able
 	IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
-	if( m_chunks.size() < MAX_ACTIVE_CHUNKS /*&& !g_game->m_deactivateAll*/ )
+	if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS /*&& !g_game->m_deactivateAll*/ )
 	{
 		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
 
@@ -76,7 +76,7 @@ void World::Update( float deltaSeconds )
 	}
 	else
 	{
-		//DeactivateChunk( currentChunkCoord );
+		DeactivateChunk( currentChunkCoord );
 	}
 
 	m_player->Update( deltaSeconds );
@@ -109,7 +109,9 @@ void World::ActivateChunk( IntVec2 chunkCoord )
 {
 	if( m_chunks.find( chunkCoord ) != m_chunks.end() )
 	{
-		m_chunks.at( chunkCoord )->m_isActivated = true;
+		Chunk* chunk = m_chunks.at( chunkCoord );
+		chunk->m_isActivated = true;
+		m_activeChunks.emplace( chunkCoord, chunk );
 		return;
 	}
 
@@ -138,11 +140,8 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 		int distanceSqrd = GetDistanceSquared2D( chunkCoord, coord );
 		if( distanceSqrd > farthestDist )
 		{
-			if( m_activeChunks.find( coord ) == m_activeChunks.end() )
-			{
-				farthestCoord = coord;
-				farthestDist = distanceSqrd;
-			}
+			farthestCoord = coord;
+			farthestDist = distanceSqrd;
 		}
 	}	
 
@@ -151,6 +150,7 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 		return;
 	}
 
+	m_activeChunks.erase( farthestCoord );
 	m_chunks.at( farthestCoord )->m_isActivated = false;
 }
 
@@ -359,11 +359,11 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 		for( int xCoord = minX; xCoord < maxX; xCoord++ )
 		{
 			IntVec2 coord = IntVec2( xCoord, yCoord );
-			int distanceSqrd = GetTaxicabDistance2D( currentCoord, coord );
+			int distanceSqrd = GetDistanceSquared2D( currentCoord, coord );
 
 			if( distanceSqrd < nearestDist )
 			{
-				if( m_chunks.find( coord ) == m_chunks.end() )
+				if( m_activeChunks.find( coord ) == m_activeChunks.end() )
 				{
 					nearestCoord = coord;
 					nearestDist = distanceSqrd;

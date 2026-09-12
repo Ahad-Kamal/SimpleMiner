@@ -237,12 +237,13 @@ void Game::UpdateEntities( float deltaSeconds )
 		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
 	AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
-	std::string chunkText = Stringf( "Chunks: %d", m_world->m_chunks.size() );
+	std::string chunkText = Stringf( "Active Chunks: %d", m_world->m_activeChunks.size() );
 	DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
 	AABB2 timeBox = AABB2( 800.f, 784.f, 1439.f, 799.f );
 	float totalSeconds = static_cast<float>( Clock::GetSystemClock().GetTotalSeconds() );
 	float framesPerSecond = 1.f / static_cast<float>( Clock::GetSystemClock().GetDeltaSeconds() );
+	//float framesPerSecond = static_cast<float>( Clock::GetSystemClock().GetFrameCount() ) / totalSeconds;
 	std::string timeText = Stringf( "Time: %.2f FPS: %.1f", totalSeconds, framesPerSecond );
 	DebugAddScreenText( timeText, timeBox, 15.f, Vec2( 1.f, 0.f ), 0.f );
 }
