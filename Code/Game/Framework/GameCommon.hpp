@@ -9,6 +9,29 @@ struct Vec2;
 struct Rgba8;
 
 //-----------------------------------------------------------------------------------------------
+struct ChunkHeader
+{
+public:
+	ChunkHeader();
+	ChunkHeader( int formatVersion, int chunkSizeX, int chunkSizeY, int chunkSizeZ );
+
+public:
+	std::vector<uint8_t> m_buffer;
+};
+
+//-----------------------------------------------------------------------------------------------
+struct ChunkRun
+{
+public:
+	ChunkRun() = default;
+
+public:
+	std::vector<uint8_t> m_buffer;
+
+	static const int RUN_LENGTH;
+};
+
+//-----------------------------------------------------------------------------------------------
 enum GameState
 {
 	GAME_STATE_INVALID = -1,

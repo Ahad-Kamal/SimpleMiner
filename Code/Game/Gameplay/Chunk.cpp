@@ -7,6 +7,8 @@
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Math/IntVec3.hpp"
 #include "Engine/Core/VertexUtils.hpp"
+#include "Engine/Core/StringUtils.hpp"
+#include "Engine/Core/FileUtils.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -170,4 +172,42 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Rgba8::WHITE, bottomUVs );
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::SaveBlock()
+{
+	std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", m_coords.x, m_coords.y );
+	ChunkHeader header = ChunkHeader();
+	ChunkRun run = ChunkRun();
+	
+	BlockType currentBlockRun = m_blocks[ 0 ].m_type;
+	int currentRun = 1;
+
+	for( int blockIndex = 1; blockIndex < m_blocks.size(); blockIndex++ )
+	{
+		BlockType currentBlockType = m_blocks[ blockIndex ].m_type;
+		if( currentBlockRun == currentBlockType )
+		{
+			currentRun++;
+			if( currentRun == ChunkRun::RUN_LENGTH )
+			{
+				run.m_buffer.push_back( static_cast<uint8_t>( currentBlockRun ) );
+				run.m_buffer.push_back( static_cast<uint8_t>( currentRun ) );
+				currentRun = 0;
+			}
+		}
+		else
+		{
+			run.m_buffer.push_back( static_cast<uint8_t>( currentBlockRun ) );
+			run.m_buffer.push_back( static_cast<uint8_t>( currentRun ) );
+			currentBlockRun = currentBlockType;
+			currentRun = 1;
+		}
+	}
+
+	std::vector<uint8_t> finalBuffer = header.m_buffer;
+	finalBuffer.reserve( 8 + BLOCKS_PER_CHUNK );
+	finalBuffer.insert( finalBuffer.end(), run.m_buffer.begin(), run.m_buffer.end() );
+	FileWriteFromBuffer( finalBuffer, fileName );
 }

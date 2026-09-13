@@ -30,8 +30,9 @@ public:
 	void RemoveBlock( int blockIndex );
 
 	void AddBlock( int blockIndex, BlockType type );
-
 	void AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coord, int index );
+
+	void SaveBlock();
 
 public:
 	Blocks m_blocks;
@@ -40,7 +41,7 @@ public:
 
 	bool m_isDirty = false;
 	bool m_isActivated = true;
-	bool m_needsSaving = false;
+	bool m_needsSaving = true;
 
 private:
 	World* m_owner;

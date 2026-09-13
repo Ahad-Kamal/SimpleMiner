@@ -141,6 +141,7 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 {
 	IntVec2 farthestCoord;
 	int farthestDist = CHUNK_DEACTIVATION_RANGE;
+	bool chunkFound = false;
 
 	for( auto& [coord, chunk] : m_activeChunks )
 	{
@@ -149,16 +150,23 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 		{
 			farthestCoord = coord;
 			farthestDist = distanceSqrd;
+			chunkFound = true;
 		}
 	}	
 
-	if( farthestCoord == IntVec2() )
+	if( !chunkFound )
 	{
 		return;
 	}
 
+	Chunk* chunkToDeactivate = m_activeChunks.at( farthestCoord );
+	if( chunkToDeactivate->m_needsSaving )
+	{
+		chunkToDeactivate->SaveBlock();
+	}
+
 	m_activeChunks.erase( farthestCoord );
-	m_chunks.at( farthestCoord )->m_isActivated = false;
+	chunkToDeactivate->m_isActivated = false;
 }
 
 //-----------------------------------------------------------------------------------------------

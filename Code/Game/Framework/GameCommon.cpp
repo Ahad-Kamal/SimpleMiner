@@ -135,3 +135,37 @@ IntVec3 ChunkCoordsToGlobalCoords( IntVec2 const& chunkCoord )
 
 	return IntVec3( x, y );
 }
+
+//-----------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------
+ChunkHeader::ChunkHeader()
+{
+	m_buffer.push_back( 'G' );
+	m_buffer.push_back( 'C' );
+	m_buffer.push_back( 'H' );
+	m_buffer.push_back( 'K' );
+	m_buffer.push_back( 1 );
+	m_buffer.push_back( 4 );
+	m_buffer.push_back( 4 );
+	m_buffer.push_back( 7 );
+}
+
+//-----------------------------------------------------------------------------------------------
+ChunkHeader::ChunkHeader( int formatVersion, int chunkSizeX, int chunkSizeY, int chunkSizeZ )
+{
+	m_buffer.push_back( 'G' );
+	m_buffer.push_back( 'C' );
+	m_buffer.push_back( 'H' );
+	m_buffer.push_back( 'K' );
+	m_buffer.push_back( static_cast<uint8_t>( formatVersion ) );
+	m_buffer.push_back( static_cast<uint8_t>( chunkSizeX ) );
+	m_buffer.push_back( static_cast<uint8_t>( chunkSizeY ) );
+	m_buffer.push_back( static_cast<uint8_t>( chunkSizeZ ) );
+}
+
+
+//-----------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------
+const int ChunkRun::RUN_LENGTH = 255;
