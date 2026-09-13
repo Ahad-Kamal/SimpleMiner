@@ -9,6 +9,7 @@
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Core/FileUtils.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -116,6 +117,7 @@ void Chunk::RemoveBlock( int blockIndex )
 {
 	m_blocks[ blockIndex ].m_type = BlockType::AIR;
 	m_isDirty = true;
+	m_needsSaving = true;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -123,6 +125,7 @@ void Chunk::AddBlock( int blockIndex, BlockType type )
 {
 	m_blocks[ blockIndex ].m_type = type;
 	m_isDirty = true;
+	m_needsSaving = true;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -175,7 +178,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 }
 
 //-----------------------------------------------------------------------------------------------
-void Chunk::SaveBlock()
+void Chunk::SaveChunk()
 {
 	std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", m_coords.x, m_coords.y );
 	ChunkHeader header = ChunkHeader();
@@ -206,8 +209,56 @@ void Chunk::SaveBlock()
 		}
 	}
 
+	if( currentRun != 0 )
+	{
+		run.m_buffer.push_back( static_cast<uint8_t>( currentBlockRun ) );
+		run.m_buffer.push_back( static_cast<uint8_t>( currentRun ) );
+	}
+
 	std::vector<uint8_t> finalBuffer = header.m_buffer;
 	finalBuffer.reserve( 8 + BLOCKS_PER_CHUNK );
 	finalBuffer.insert( finalBuffer.end(), run.m_buffer.begin(), run.m_buffer.end() );
 	FileWriteFromBuffer( finalBuffer, fileName );
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::LoadChunk()
+{
+	std::vector<uint8_t> inBuffer;
+	std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", m_coords.x, m_coords.y );
+	FileReadToBuffer( inBuffer, fileName );
+	uint8_t* dataPointer = &inBuffer[ 0 ];
+	uint8_t* endPointer = &inBuffer[ inBuffer.size() ];
+
+	// Check if file is valid
+	if( *dataPointer != 'G' )
+	{
+		ERROR_AND_DIE( fileName + " is not a valid chunk file" );
+	}
+	if( *++dataPointer != 'C' )
+	{
+		ERROR_AND_DIE( fileName + " is not a valid chunk file" );
+	}
+	if( *++dataPointer != 'H' )
+	{
+		ERROR_AND_DIE( fileName + " is not a valid chunk file" );
+	}
+	if( *++dataPointer != 'K' )
+	{
+		ERROR_AND_DIE( fileName + " is not a valid chunk file" );
+	}
+	dataPointer += 5;
+
+	// Set types
+	int blockIndex = 0;
+	while( dataPointer != endPointer )
+	{
+		BlockType currentBlockRun = static_cast<BlockType>( *dataPointer++ );
+		int currentRun = static_cast<int>( *dataPointer++ );
+		for( int i = blockIndex; i < currentRun + blockIndex; i++ )
+		{
+			m_blocks[ i ].m_type = currentBlockRun;
+		}
+		blockIndex += currentRun;
+	}
 }

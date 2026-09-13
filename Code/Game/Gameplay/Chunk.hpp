@@ -32,7 +32,8 @@ public:
 	void AddBlock( int blockIndex, BlockType type );
 	void AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coord, int index );
 
-	void SaveBlock();
+	void SaveChunk();
+	void LoadChunk();
 
 public:
 	Blocks m_blocks;
@@ -40,7 +41,6 @@ public:
 	AABB3 m_bounds;
 
 	bool m_isDirty = false;
-	bool m_isActivated = true;
 	bool m_needsSaving = true;
 
 private:

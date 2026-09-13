@@ -233,7 +233,7 @@ void Game::UpdateEntities( float deltaSeconds )
 		DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
 		AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
-		std::string chunkText = Stringf( "Chunks: %d Vertices: %d Indices: %d", m_world->m_chunks.size(), m_world->CalculateTotalChunkVertices(), m_world->CalculateTotalChunkIndices() );
+		std::string chunkText = Stringf( "Chunks: %d Vertices: %d Indices: %d", m_world->m_activeChunks.size(), m_world->CalculateTotalChunkVertices(), m_world->CalculateTotalChunkIndices() );
 		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
 	AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
@@ -255,10 +255,6 @@ void Game::RenderEntities() const
 
 	g_engine->m_render->BindTexture( nullptr );
 
-	if( m_grid )
-	{
-		m_grid->Render();
-	}
 	m_world->Render();
 
 	g_engine->m_render->EndCamera( *m_worldCamera );
@@ -279,7 +275,6 @@ void Game::UpdateKeyboardInput()
 
 	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_F8 ) )
 	{
-		m_deactivateAll = !m_deactivateAll;
 		m_world->DeactivateAllChunks();
 	}
 
@@ -384,83 +379,4 @@ void Game::AddControlsToDevConsole()
 	g_engine->m_devConsole->AddLine( DevConsole::INFO_MINOR, " Pause: P" );
 	g_engine->m_devConsole->AddLine( DevConsole::INFO_MINOR, " Step Frame: O" );
 	g_engine->m_devConsole->AddLine( DevConsole::INFO_MINOR, " Slow motion: T" );
-}
-
-//-----------------------------------------------------------------------------------------------
-void Game::CreateCube( Prop* cube )
-{
-	// -Y Magenta Face
-	AddVertsForQuad3D( cube->m_vertexes, Vec3( -0.5f, -0.5f, -0.5f ), Vec3( 0.5f, -0.5f, -0.5f ), Vec3( 0.5f, -0.5f, 0.5f ), Vec3( -0.5f, -0.5f, 0.5f ), Rgba8::MAGENTA );
-	// +Y Green Face
-	AddVertsForQuad3D( cube->m_vertexes, Vec3( 0.5f, 0.5f, -0.5f ), Vec3( -0.5f, 0.5f, -0.5f ), Vec3( -0.5f, 0.5f, 0.5f ), Vec3( 0.5f, 0.5f, 0.5f ), Rgba8::GREEN );
-	// +Z Blue Face
-	AddVertsForQuad3D( cube->m_vertexes, Vec3( -0.5f, 0.5f, 0.5f ), Vec3( -0.5f, -0.5f, 0.5f ), Vec3( 0.5f, -0.5f, 0.5f ), Vec3( 0.5f, 0.5f, 0.5f ), Rgba8::BLUE );
-	// -Z Yellow Face
-	AddVertsForQuad3D( cube->m_vertexes, Vec3( 0.5f, 0.5f, -0.5f ), Vec3( 0.5f, -0.5f, -0.5f ), Vec3( -0.5f, -0.5f, -0.5f ), Vec3( -0.5f, 0.5f, -0.5f ), Rgba8::YELLOW );
-	// +X Red Face
-	AddVertsForQuad3D( cube->m_vertexes, Vec3( 0.5f, -0.5f, -0.5f ), Vec3( 0.5f, 0.5f, -0.5f ), Vec3( 0.5f, 0.5f, 0.5f ), Vec3( 0.5f, -0.5f, 0.5f ), Rgba8::RED );
-	// -X Cyan Face
-	AddVertsForQuad3D( cube->m_vertexes, Vec3( -0.5f, 0.5f, -0.5f ), Vec3( -0.5f, -0.5f, -0.5f ), Vec3( -0.5f, -0.5f, 0.5f ), Vec3( -0.5f, 0.5f, 0.5f ), Rgba8::CYAN );
-}
-
-//-----------------------------------------------------------------------------------------------
-void Game::CreateGrid()
-{
-	// X Lines
-	float yPos = -100.f;
-	for( int i = 0; i < 200; i++ )
-	{
-		if( yPos == 0.f )
-		{
-			AABB3 bounds = AABB3( -100.f, -0.1f, -0.1f, 100.f, 0.1f, 0.1f );
-			AddVertsForCube( m_grid->m_vertexes, bounds, Rgba8::RED );
-		}
-		else if( fmodf( yPos, 5.f ) == 0.f )
-		{
-			AABB3 bounds = AABB3( -100.f, -0.05f, -0.05f, 100.f, 0.05f, 0.05f );
-			bounds.Translate( Vec3( 0.f, yPos, 0.f ) );
-			AddVertsForCube( m_grid->m_vertexes, bounds, Rgba8( 150, 0, 0 ) );
-		}
-		else
-		{
-			AABB3 bounds = AABB3( -100.f, -0.025f, -0.025f, 100.f, 0.025f, 0.025f );
-			bounds.Translate( Vec3( 0.f, yPos, 0.f ) );
-			AddVertsForCube( m_grid->m_vertexes, bounds, Rgba8::DARK_GREY );
-		}
-		
-		yPos += 1.f;
-	}
-
-	// Green Lines
-	float xPos = -100.f;
-	for( int j = 0; j < 200; j++ )
-	{
-		if( xPos == 0.f )
-		{
-			AABB3 bounds = AABB3( -0.1f, -100.f, -0.1f, 0.1f, 100.f, 0.1f );
-			AddVertsForCube( m_grid->m_vertexes, bounds, Rgba8::GREEN );
-		}
-		else if( fmodf( xPos, 5.f ) == 0.f )
-		{
-			AABB3 bounds = AABB3(-0.05f, -100.f, -0.05f, 0.05f, 100.f, 0.05f );
-			bounds.Translate( Vec3( xPos, 0.f, 0.f ) );
-			AddVertsForCube( m_grid->m_vertexes, bounds, Rgba8( 0, 150, 0 ) );
-		}
-		else
-		{
-			AABB3 bounds = AABB3( -0.025f, -100.f, -0.025f, 0.025f, 100.f, 0.025f );
-			bounds.Translate( Vec3( xPos, 0.f, 0.f ) );
-			AddVertsForCube( m_grid->m_vertexes, bounds, Rgba8::DARK_GREY );
-		}
-
-		xPos += 1.f;
-	}
-}
-
-//-----------------------------------------------------------------------------------------------
-void Game::ObjTesting()
-{
-	VertexList verts;
-	IndexList indexes;
-	LoadObjFromFile( verts, indexes, "Data/Models/teapot.obj" );
 }

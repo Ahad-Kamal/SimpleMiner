@@ -55,14 +55,8 @@ private:
 	void AddCommandsToDevConsole();
 	void AddControlsToDevConsole();
 
-	void CreateCube( Prop* cube );
-	void CreateGrid();
-	void ObjTesting();
-
 public:
 	World*		m_world = nullptr;
-	//Player*		m_player = nullptr;
-	Prop*		m_grid = nullptr;
 
 	Camera*		m_worldCamera;
 	Camera*		m_screenCamera;
@@ -73,7 +67,6 @@ public:
 	GameState	m_nextState = GAME_STATE_ATTRACT;
 
 	bool m_debugDraw = false;
-	bool m_deactivateAll = false;
 
 private:
 	Vertex m_startVerts[ 3 ];

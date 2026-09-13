@@ -73,7 +73,7 @@ void Player::MineBlock()
 	// Get Chunk
 	IntVec3 playerGlobalCoords = IntVec3( static_cast<int>( round( m_position.x ) ), static_cast<int>( round( m_position.y ) ), static_cast<int>( round( m_position.z ) ) );
 	IntVec2 playerChunkCoords = GetChunkCoords( playerGlobalCoords );
-	Chunk* currentChunk = m_owner->m_chunks.at( playerChunkCoords );
+	Chunk* currentChunk = m_owner->m_activeChunks.at( playerChunkCoords );
 	
 	// Create Block Iterator
 	int currentBlockIndex = GlobalCoordsToIndex( playerGlobalCoords );
@@ -96,7 +96,7 @@ void Player::AddBlock()
 	// Get Chunk
 	IntVec3 playerGlobalCoords = IntVec3( static_cast<int>( round( m_position.x ) ), static_cast<int>( round( m_position.y ) ), static_cast<int>( round( m_position.z ) ) );
 	IntVec2 playerChunkCoords = GetChunkCoords( playerGlobalCoords );
-	Chunk* currentChunk = m_owner->m_chunks.at( playerChunkCoords );
+	Chunk* currentChunk = m_owner->m_activeChunks.at( playerChunkCoords );
 
 	// Create Block Iterator
 	int currentBlockIndex = GlobalCoordsToIndex( playerGlobalCoords );

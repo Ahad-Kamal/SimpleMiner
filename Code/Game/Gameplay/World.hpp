@@ -39,6 +39,7 @@ public:
 
 	void ActivateChunk( IntVec2 chunkCoord );
 	void DeactivateChunk( IntVec2 chunkCoord );
+	void DeactivateChunk( Chunk* chunkToDeactivate );
 	void DeactivateAllChunks();
 	bool CheckForDirtyChunks(); // returns true if dirty chunk was found
 	void RegenerateChunk( IntVec2 chunkCoord );
@@ -53,7 +54,7 @@ private:
 	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
 
 public:
-	ChunkMap m_chunks;
+	//ChunkMap m_chunks;
 	ChunkMap m_activeChunks;
 	Texture* m_chunkTexture = nullptr;
 	Player* m_player = nullptr;

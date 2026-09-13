@@ -7,6 +7,7 @@
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Core/Time.hpp"
 #include "Engine/Core/FileUtils.hpp"
+#include "Engine/Core/StringUtils.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/SpriteSheet.hpp"
@@ -35,13 +36,13 @@ World::World()
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 
-	m_chunks.reserve( MAX_ACTIVE_CHUNKS );
+	m_activeChunks.reserve( MAX_ACTIVE_CHUNKS );
 }
 
 //-----------------------------------------------------------------------------------------------
 World::~World()
 {
-	for( auto& [ coord, chunk ] : m_chunks )
+	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		delete chunk;
 		chunk = nullptr;
@@ -57,9 +58,7 @@ World::~World()
 //-----------------------------------------------------------------------------------------------
 void World::Update( float deltaSeconds )
 {	
-	double beginTime = GetCurrentTimeSeconds();
-
-	for( auto& [ coord, chunk ] : m_chunks )
+	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		chunk->Update();
 	}
@@ -71,11 +70,11 @@ void World::Update( float deltaSeconds )
 	}
 	// Activate new chunk, if able
 	IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
-	if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS /*&& !g_game->m_deactivateAll*/ )
+	if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS )
 	{
 		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
 
-		if( nearestCoord != currentChunkCoord || m_chunks.empty() )
+		if( nearestCoord != IntVec2( INT_MAX, INT_MAX ) )
 		{
 			ActivateChunk( nearestCoord );
 		}
@@ -87,19 +86,14 @@ void World::Update( float deltaSeconds )
 	}
 
 	m_player->Update( deltaSeconds );
-	double endTime = GetCurrentTimeSeconds();
-	DebuggerPrintf( "%f\n", endTime - beginTime );
 }
 
 //-----------------------------------------------------------------------------------------------
 void World::Render() const
 {
-	for( auto& [ coord, chunk ] : m_chunks )
+	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
-		if( chunk->m_isActivated )
-		{
-			chunk->Render();
-		}
+		chunk->Render();
 
 		if( g_game->m_debugDraw )
 		{
@@ -114,19 +108,19 @@ void World::Render() const
 //-----------------------------------------------------------------------------------------------
 void World::ActivateChunk( IntVec2 chunkCoord )
 {
-	if( m_chunks.find( chunkCoord ) != m_chunks.end() )
-	{
-		Chunk* chunk = m_chunks.at( chunkCoord );
-		chunk->m_isActivated = true;
-		m_activeChunks.emplace( chunkCoord, chunk );
-		return;
-	}
-
 	Chunk* newChunk = new Chunk( chunkCoord, this );
-	m_chunks.emplace( newChunk->m_coords, newChunk );
 	m_activeChunks.emplace( newChunk->m_coords, newChunk );
 
-	GenerateBlocksForChunk( newChunk );
+	std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", chunkCoord.x, chunkCoord.y );
+	if( FileExists( fileName ) )
+	{
+		newChunk->LoadChunk();
+	}
+	else
+	{
+		GenerateBlocksForChunk( newChunk );
+	}
+
 	newChunk->CreateBlocks();
 	AddDebugForChunk( chunkCoord );
 
@@ -162,20 +156,33 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 	Chunk* chunkToDeactivate = m_activeChunks.at( farthestCoord );
 	if( chunkToDeactivate->m_needsSaving )
 	{
-		chunkToDeactivate->SaveBlock();
+		chunkToDeactivate->SaveChunk();
 	}
 
 	m_activeChunks.erase( farthestCoord );
-	chunkToDeactivate->m_isActivated = false;
+	delete chunkToDeactivate;
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::DeactivateChunk( Chunk* chunkToDeactivate )
+{
+	if( chunkToDeactivate->m_needsSaving )
+	{
+		chunkToDeactivate->SaveChunk();
+	}
+
+	delete chunkToDeactivate;
 }
 
 //-----------------------------------------------------------------------------------------------
 void World::DeactivateAllChunks()
 {
-	for( auto& [coord, chunk] : m_chunks )
+	for( auto& [coord, chunk] : m_activeChunks )
 	{
-		chunk->m_isActivated = false;
+		DeactivateChunk( chunk );
 	}
+
+	m_activeChunks.clear();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -196,7 +203,7 @@ bool World::CheckForDirtyChunks()
 //-----------------------------------------------------------------------------------------------
 void World::RegenerateChunk( IntVec2 chunkCoord )
 {
-	Chunk* chunk = m_chunks.at( chunkCoord );
+	Chunk* chunk = m_activeChunks.at( chunkCoord );
 	chunk->m_vertices.clear();
 	chunk->m_indices.clear();
 	chunk->CreateBlocks();
@@ -395,8 +402,8 @@ void World::GenerateBlocksForChunk( Chunk* chunk )
 //-----------------------------------------------------------------------------------------------
 IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 {
-	IntVec2 nearestCoord;
-	int nearestDist = CHUNK_ACTIVATION_RANGE;
+	IntVec2 nearestCoord = IntVec2( INT_MAX, INT_MAX );
+	int nearestDist = CHUNK_ACTIVATION_RANGE * CHUNK_ACTIVATION_RANGE;
 
 	int minX = currentCoord.x - CHUNK_ACTIVATION_RADIUS_X;
 	int maxX = currentCoord.x + CHUNK_ACTIVATION_RADIUS_X;
@@ -464,7 +471,7 @@ unsigned int World::CalculateTotalChunkVertices()
 {
 	unsigned int totalVerts = 0;
 
-	for( auto& [ coord, chunk ] : m_chunks )
+	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		totalVerts += static_cast<unsigned int>( chunk->m_vertices.size() );
 	}
@@ -477,7 +484,7 @@ unsigned int World::CalculateTotalChunkIndices()
 {
 	unsigned int totalIndices = 0;
 
-	for( auto& [ coord, chunk ] : m_chunks )
+	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		totalIndices += static_cast<unsigned int>( chunk->m_indices.size() );
 	}
