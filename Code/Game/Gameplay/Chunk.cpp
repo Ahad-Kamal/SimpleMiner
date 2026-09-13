@@ -117,6 +117,13 @@ void Chunk::RemoveBlock( int blockIndex )
 }
 
 //-----------------------------------------------------------------------------------------------
+void Chunk::AddBlock( int blockIndex, BlockType type )
+{
+	m_blocks[ blockIndex ].m_type = type;
+	m_isDirty = true;
+}
+
+//-----------------------------------------------------------------------------------------------
 void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coord, int index )
 {
 	AABB3 bounds = AABB3( coord, Vec3( coord.x + 1.f, coord.y + 1.f, coord.z + 1.f ) );

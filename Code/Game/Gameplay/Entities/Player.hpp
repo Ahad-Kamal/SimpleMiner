@@ -1,5 +1,6 @@
 #pragma once
 #include "Game/Gameplay/Entity.hpp"
+#include "Game/Gameplay/Block.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 
 
@@ -17,7 +18,8 @@ public:
 	void Update( float deltaSeconds ) override;
 	void Render() const override;
 
-	void MineClosestBlock();
+	void MineBlock();
+	void AddBlock();
 
 	void KeyboardControls( float deltaSeconds );
 	void ControllerControls( float deltaSeconds );
@@ -25,4 +27,5 @@ public:
 private:
 	VertexList m_debugVertices;
 	World* m_owner;
+	BlockType m_blockToAdd = BlockType::GLOWSTONE;
 };

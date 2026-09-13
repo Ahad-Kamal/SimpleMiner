@@ -29,6 +29,8 @@ public:
 	void RemoveBlock( IntVec3 const& globalCoord );
 	void RemoveBlock( int blockIndex );
 
+	void AddBlock( int blockIndex, BlockType type );
+
 	void AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coord, int index );
 
 public:

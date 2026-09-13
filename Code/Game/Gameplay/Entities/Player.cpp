@@ -68,7 +68,7 @@ void Player::Render() const
 }
 
 //-----------------------------------------------------------------------------------------------
-void Player::MineClosestBlock()
+void Player::MineBlock()
 {
 	// Get Chunk
 	IntVec3 playerGlobalCoords = IntVec3( static_cast<int>( round( m_position.x ) ), static_cast<int>( round( m_position.y ) ), static_cast<int>( round( m_position.z ) ) );
@@ -88,6 +88,48 @@ void Player::MineClosestBlock()
 	}
 
 	currentChunk->RemoveBlock( blockIter.m_blockIndex );
+}
+
+//-----------------------------------------------------------------------------------------------
+void Player::AddBlock()
+{
+	// Get Chunk
+	IntVec3 playerGlobalCoords = IntVec3( static_cast<int>( round( m_position.x ) ), static_cast<int>( round( m_position.y ) ), static_cast<int>( round( m_position.z ) ) );
+	IntVec2 playerChunkCoords = GetChunkCoords( playerGlobalCoords );
+	Chunk* currentChunk = m_owner->m_chunks.at( playerChunkCoords );
+
+	// Create Block Iterator
+	int currentBlockIndex = GlobalCoordsToIndex( playerGlobalCoords );
+	BlockIterator blockIter = BlockIterator( currentChunk, currentBlockIndex );
+
+	Block* block = blockIter.GetBlock();
+	// Check below
+	if( block->m_type == BlockType::AIR )
+	{
+		blockIter = blockIter.GetBelowNeighbor();
+		block = blockIter.GetBlock();
+		while( block->m_type == BlockType::AIR )
+		{
+			blockIter = blockIter.GetBelowNeighbor();
+			block = blockIter.GetBlock();
+		}
+
+		blockIter = blockIter.GetAboveNeighbor();
+		block = blockIter.GetBlock();
+	}
+	// Check above
+	else
+	{
+		blockIter = blockIter.GetAboveNeighbor();
+		block = blockIter.GetBlock();
+		while( block->m_type != BlockType::AIR )
+		{
+			blockIter = blockIter.GetAboveNeighbor();
+			block = blockIter.GetBlock();
+		}
+	}
+
+	currentChunk->AddBlock( blockIter.m_blockIndex, m_blockToAdd );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -164,7 +206,25 @@ void Player::KeyboardControls( float deltaSeconds )
 	// Mine Block
 	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_LEFT_MOUSE ) )
 	{
-		MineClosestBlock();
+		MineBlock();
+	}
+	// Add Block
+	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_RIGHT_MOUSE ) )
+	{
+		AddBlock();
+	}
+	// Change Block
+	if( g_engine->m_input->WasKeyJustPressed( '1' ) )
+	{
+		m_blockToAdd = BlockType::GLOWSTONE;
+	}
+	if( g_engine->m_input->WasKeyJustPressed( '2' ) )
+	{
+		m_blockToAdd = BlockType::COBBLESTONE;
+	}
+	if( g_engine->m_input->WasKeyJustPressed( '3' ) )
+	{
+		m_blockToAdd = BlockType::CHISELED_BRICK;
 	}
 }
 

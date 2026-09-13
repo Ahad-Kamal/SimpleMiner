@@ -409,7 +409,6 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 					nearestCoord = coord;
 					nearestDist = distanceSqrd;
 				}
-
 			}
 		}
 	}
