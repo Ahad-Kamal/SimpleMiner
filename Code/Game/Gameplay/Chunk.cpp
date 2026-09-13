@@ -82,8 +82,8 @@ void Chunk::CreateBlocks()
 
 	unsigned int numVertices = static_cast<unsigned int>( m_vertices.size() );
 	unsigned int numIndices = static_cast<unsigned int>( m_indices.size() );
-	g_engine->m_render->CopyCPUToGPU( m_vertices.data(), numVertices * sizeof( Vertex ), m_vbo);
-	g_engine->m_render->CopyCPUToGPU( m_indices.data(), numIndices * sizeof( unsigned int ), m_ibo);
+	g_engine->m_render->CopyCPUToGPU( m_vertices.data(), numVertices * sizeof( Vertex ), m_vbo );
+	g_engine->m_render->CopyCPUToGPU( m_indices.data(), numIndices * sizeof( unsigned int ), m_ibo );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -98,6 +98,22 @@ void Chunk::CreateBlock( IntVec3 const& globalCoord, BlockType type, int index  
 	{
 		AddVertsForBlock( blockDef, Vec3( xCoord, yCoord, zCoord ), index );
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::RemoveBlock( IntVec3 const& globalCoord )
+{
+	IntVec3 localCoord = GlobalCoordsToLocalCoords( globalCoord );
+	int blockIndex = LocalCoordsToIndex( localCoord );
+	m_blocks[ blockIndex ].m_type = BlockType::AIR;
+	m_isDirty = true;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::RemoveBlock( int blockIndex )
+{
+	m_blocks[ blockIndex ].m_type = BlockType::AIR;
+	m_isDirty = true;
 }
 
 //-----------------------------------------------------------------------------------------------

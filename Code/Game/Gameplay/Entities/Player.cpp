@@ -1,6 +1,9 @@
 #include "Game/Gameplay/Entities/Player.hpp"
 #include "Game/Gameplay/Game.hpp"
 #include "Game/Gameplay/Entity.hpp"
+#include "Game/Gameplay/Chunk.hpp"
+#include "Game/Gameplay/World.hpp"
+#include "Game/Framework/BlockIterator.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/Clock.hpp"
 #include "Engine/Renderer/Camera.hpp"
@@ -10,10 +13,11 @@
 
 //-----------------------------------------------------------------------------------------------
 Player::Player( Vec3 const& startingPosition, EulerAngles orientation )
-	:	Entity( g_game, startingPosition )
+	: Entity( g_game, startingPosition )
 {
 	m_orientation = orientation;
 	m_position = startingPosition;
+	m_owner = m_game->m_world;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -30,8 +34,8 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 
 	if( g_game->m_currentState == GAME_STATE_PLAY )
 	{
-		CameraControlsKeyboard( systemDeltaSeconds );
-		CameraControlsController( systemDeltaSeconds );
+		KeyboardControls( systemDeltaSeconds );
+		ControllerControls( systemDeltaSeconds );
 	}
 
 	g_game->m_worldCamera->SetPosition( m_position );
@@ -64,7 +68,30 @@ void Player::Render() const
 }
 
 //-----------------------------------------------------------------------------------------------
-void Player::CameraControlsKeyboard( float deltaSeconds )
+void Player::MineClosestBlock()
+{
+	// Get Chunk
+	IntVec3 playerGlobalCoords = IntVec3( static_cast<int>( round( m_position.x ) ), static_cast<int>( round( m_position.y ) ), static_cast<int>( round( m_position.z ) ) );
+	IntVec2 playerChunkCoords = GetChunkCoords( playerGlobalCoords );
+	Chunk* currentChunk = m_owner->m_chunks.at( playerChunkCoords );
+	
+	// Create Block Iterator
+	int currentBlockIndex = GlobalCoordsToIndex( playerGlobalCoords );
+	BlockIterator blockIter = BlockIterator( currentChunk, currentBlockIndex );
+	
+	// Check downwards for the nearest not Air chunk
+	Block* block = blockIter.GetBlock();
+	while( block->m_type == BlockType::AIR )
+	{
+		blockIter = blockIter.GetBelowNeighbor();
+		block = blockIter.GetBlock();
+	}
+
+	currentChunk->RemoveBlock( blockIter.m_blockIndex );
+}
+
+//-----------------------------------------------------------------------------------------------
+void Player::KeyboardControls( float deltaSeconds )
 {
 	Vec3 forwardVector = m_orientation.GetForwardDir_IFwd_JLeft_KUp();
 	float speedFactor = 4.f;
@@ -126,17 +153,23 @@ void Player::CameraControlsKeyboard( float deltaSeconds )
 		m_orientation.m_pitchDegrees = GetClamped( m_orientation.m_pitchDegrees, -85.f, 85.f );
 	}
 
-	// Reset
-	if( g_engine->m_input->WasKeyJustPressed( 'H' ) )
+	//// Reset
+	//if( g_engine->m_input->WasKeyJustPressed( 'H' ) )
+	//{
+	//	m_position = Vec3();
+	//	m_velocity = Vec3();
+	//	m_orientation = EulerAngles();
+	//}
+
+	// Mine Block
+	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_LEFT_MOUSE ) )
 	{
-		m_position = Vec3();
-		m_velocity = Vec3();
-		m_orientation = EulerAngles();
+		MineClosestBlock();
 	}
 }
 
 //-----------------------------------------------------------------------------------------------
-void Player::CameraControlsController( float deltaSeconds )
+void Player::ControllerControls( float deltaSeconds )
 {
 	XboxController const& controller = g_engine->m_input->m_controllers[ 0 ];
 	Vec3 forwardVector = m_orientation.GetForwardDir_IFwd_JLeft_KUp();

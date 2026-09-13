@@ -5,6 +5,7 @@
 
 //-----------------------------------------------------------------------------------------------
 struct EulerAngles;
+class World;
 
 //-----------------------------------------------------------------------------------------------
 class Player : public Entity
@@ -16,9 +17,12 @@ public:
 	void Update( float deltaSeconds ) override;
 	void Render() const override;
 
-	void CameraControlsKeyboard( float deltaSeconds );
-	void CameraControlsController( float deltaSeconds );
+	void MineClosestBlock();
+
+	void KeyboardControls( float deltaSeconds );
+	void ControllerControls( float deltaSeconds );
 
 private:
 	VertexList m_debugVertices;
+	World* m_owner;
 };

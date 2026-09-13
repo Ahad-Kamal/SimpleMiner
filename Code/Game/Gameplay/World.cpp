@@ -18,6 +18,7 @@
 //-----------------------------------------------------------------------------------------------
 World::World()
 {
+	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
 	m_debugVertices.reserve( DEBUG_VERTEX_RESERVE_SIZE );
@@ -30,7 +31,7 @@ World::World()
 	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numVertices * sizeof( Vertex ), m_debugVBO );
 	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numIndices * sizeof( unsigned int ), m_debugIBO );
 
-	m_player = new Player( Vec3( -50.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	m_player = new Player( Vec3( -30.f, -50.f, 100.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 
@@ -63,6 +64,11 @@ void World::Update( float deltaSeconds )
 		chunk->Update();
 	}
 
+	// Only do one of these per frame
+	// If there is a dirty chunk regenerate it
+	if( CheckForDirtyChunks() )
+	{
+	}
 	// Activate new chunk, if able
 	IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
 	if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS /*&& !g_game->m_deactivateAll*/ )
@@ -74,6 +80,7 @@ void World::Update( float deltaSeconds )
 			ActivateChunk( nearestCoord );
 		}
 	}
+	// Deactivate any chunks too far away
 	else
 	{
 		DeactivateChunk( currentChunkCoord );
@@ -161,6 +168,40 @@ void World::DeactivateAllChunks()
 	{
 		chunk->m_isActivated = false;
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+bool World::CheckForDirtyChunks()
+{
+	for( auto& [coord, chunk] : m_activeChunks )
+	{
+		if( chunk->m_isDirty )
+		{
+			RegenerateChunk( chunk );
+			return true;
+		}
+	}
+
+	return false;
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::RegenerateChunk( IntVec2 chunkCoord )
+{
+	Chunk* chunk = m_chunks.at( chunkCoord );
+	chunk->m_vertices.clear();
+	chunk->m_indices.clear();
+	chunk->CreateBlocks();
+	chunk->m_isDirty = false;
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::RegenerateChunk( Chunk* chunk )
+{
+	chunk->m_vertices.clear();
+	chunk->m_indices.clear();
+	chunk->CreateBlocks();
+	chunk->m_isDirty = false;
 }
 
 //-----------------------------------------------------------------------------------------------

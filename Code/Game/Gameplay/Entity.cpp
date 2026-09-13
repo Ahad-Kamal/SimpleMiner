@@ -5,8 +5,8 @@
 
 
 //-----------------------------------------------------------------------------------------------
-Entity::Entity( Game* owner, Vec3 const& startPos )
-	: m_game( owner )
+Entity::Entity( Game* game, Vec3 const& startPos )
+	: m_game( game )
 	, m_position( startPos )
 {
 }

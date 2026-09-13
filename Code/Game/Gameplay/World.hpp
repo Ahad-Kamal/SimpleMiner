@@ -40,6 +40,9 @@ public:
 	void ActivateChunk( IntVec2 chunkCoord );
 	void DeactivateChunk( IntVec2 chunkCoord );
 	void DeactivateAllChunks();
+	bool CheckForDirtyChunks(); // returns true if dirty chunk was found
+	void RegenerateChunk( IntVec2 chunkCoord );
+	void RegenerateChunk( Chunk* chunk );
 
 	unsigned int CalculateTotalChunkVertices();
 	unsigned int CalculateTotalChunkIndices();

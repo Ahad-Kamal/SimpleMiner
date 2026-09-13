@@ -11,7 +11,7 @@ class Game;
 class Entity
 {
 public:
-	Entity( Game* owner, Vec3 const& startPos );
+	Entity( Game* game, Vec3 const& startPos );
 	virtual ~Entity();
 
 	virtual void Update( float deltaSeconds ) = 0;

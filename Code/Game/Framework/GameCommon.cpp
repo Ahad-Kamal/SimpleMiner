@@ -58,9 +58,9 @@ IntVec3 IndexToLocalCoords( int index )
 //-----------------------------------------------------------------------------------------------
 int GlobalCoordsToIndex( const IntVec3& globalCoords )
 {
-	int x = globalCoords.x % 16;
-	int y = globalCoords.y % 16;
-	int z = globalCoords.z % 128;
+	int x = globalCoords.x & 15;
+	int y = globalCoords.y & 15;
+	int z = globalCoords.z & 127;
 
 	return x | y << CHUNK_BITS_X | z << ( CHUNK_BITS_X + CHUNK_BITS_Y );
 }
@@ -68,9 +68,9 @@ int GlobalCoordsToIndex( const IntVec3& globalCoords )
 //-----------------------------------------------------------------------------------------------
 int GlobalCoordsToIndex( int x, int y, int z )
 {
-	x = x % 16;
-	y = y % 16;
-	z = z % 128;
+	x = x & 15;
+	y = y & 15;
+	z = z & 127;
 
 	return x | y << CHUNK_BITS_X | z << ( CHUNK_BITS_X + CHUNK_BITS_Y );
 }
