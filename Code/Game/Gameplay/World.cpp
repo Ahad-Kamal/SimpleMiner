@@ -208,6 +208,7 @@ void World::RegenerateChunk( IntVec2 chunkCoord )
 	chunk->m_indices.clear();
 	chunk->CreateBlocks();
 	chunk->m_isDirty = false;
+	chunk->m_needsSaving = true;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -217,6 +218,7 @@ void World::RegenerateChunk( Chunk* chunk )
 	chunk->m_indices.clear();
 	chunk->CreateBlocks();
 	chunk->m_isDirty = false;
+	chunk->m_needsSaving = true;
 }
 
 //-----------------------------------------------------------------------------------------------
