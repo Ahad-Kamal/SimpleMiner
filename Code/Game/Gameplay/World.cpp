@@ -17,6 +17,18 @@
 
 
 //-----------------------------------------------------------------------------------------------
+class GenerateChunkJob : Job
+{
+	virtual void Execute() override
+	{
+		m_chunk->GenerateBlocks();
+		m_chunk->CreateBlocks();
+	}
+
+	Chunk* m_chunk;
+};
+
+//-----------------------------------------------------------------------------------------------
 World::World()
 {
 	g_game->m_world = this;
@@ -115,19 +127,21 @@ void World::ActivateChunk( IntVec2 chunkCoord )
 	if( FileExists( fileName ) )
 	{
 		newChunk->LoadChunk();
+		newChunk->CreateBlocks();
 	}
 	else
 	{
-		GenerateBlocksForChunk( newChunk );
+		//GenerateBlocksForChunk( newChunk );
+		newChunk->GenerateBlocks();
+		newChunk->CreateBlocks();
 	}
 
-	newChunk->CreateBlocks();
-	AddDebugForChunk( chunkCoord );
+	unsigned int numVertices = static_cast<unsigned int>( newChunk->m_vertices.size() );
+	unsigned int numIndices = static_cast<unsigned int>( newChunk->m_indices.size() );
+	g_engine->m_render->CopyCPUToGPU( newChunk->m_vertices.data(), numVertices * sizeof( Vertex ), newChunk->m_vbo );
+	g_engine->m_render->CopyCPUToGPU( newChunk->m_indices.data(), numIndices * sizeof( unsigned int ), newChunk->m_ibo );
 
-	unsigned int numVertices = static_cast<unsigned int>( m_debugVertices.size() );
-	unsigned int numIndices = static_cast<unsigned int>( m_debugIndices.size() );
-	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numVertices * sizeof( Vertex ), m_debugVBO );
-	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numIndices * sizeof( unsigned int ), m_debugIBO );
+	AddDebugForChunk( chunkCoord );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -466,6 +480,11 @@ void World::AddDebugForChunk( IntVec2 chunkCoord )
 	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, tbRight, 0.05f, 4 );
 	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, ttRight, 0.05f, 4 );
 	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, ttLeft, 0.05f, 4 );
+
+	unsigned int numDebugVertices = static_cast<unsigned int>( m_debugVertices.size() );
+	unsigned int numDebugIndices = static_cast<unsigned int>( m_debugIndices.size() );
+	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numDebugVertices * sizeof( Vertex ), m_debugVBO );
+	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numDebugIndices * sizeof( unsigned int ), m_debugIBO );
 }
 
 //-----------------------------------------------------------------------------------------------

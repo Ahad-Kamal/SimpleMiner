@@ -25,6 +25,7 @@ App::App()
 	config.m_windowConfig.m_windowTitle = "Simple Miner";
 	config.m_windowConfig.m_isFullscreen = true;
 	config.m_jobSysConfig.m_isEnabled = true;
+	config.m_jobSysConfig.m_numThreads = 2;
 
 	g_engine = new Engine( config );
 	g_game = new Game();

@@ -35,6 +35,8 @@ public:
 	void SaveChunk();
 	void LoadChunk();
 
+	void GenerateBlocks();
+
 public:
 	Blocks m_blocks;
 	IntVec2 m_coords;
