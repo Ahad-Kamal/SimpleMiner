@@ -190,7 +190,7 @@ void Chunk::SaveChunk()
 	BlockType currentBlockRun = m_blocks[ 0 ].m_type;
 	int currentRun = 1;
 
-	for( int blockIndex = 1; blockIndex < m_blocks.size(); blockIndex++ )
+	for( unsigned int blockIndex = 1; blockIndex < m_blocks.size(); blockIndex++ )
 	{
 		BlockType currentBlockType = m_blocks[ blockIndex ].m_type;
 		if( currentBlockRun == currentBlockType )
