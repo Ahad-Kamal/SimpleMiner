@@ -131,7 +131,6 @@ void World::ActivateChunk( IntVec2 chunkCoord )
 	}
 	else
 	{
-		//GenerateBlocksForChunk( newChunk );
 		newChunk->GenerateBlocks();
 		newChunk->CreateBlocks();
 	}

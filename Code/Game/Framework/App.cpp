@@ -25,7 +25,7 @@ App::App()
 	config.m_windowConfig.m_windowTitle = "Simple Miner";
 	config.m_windowConfig.m_isFullscreen = true;
 	config.m_jobSysConfig.m_isEnabled = true;
-	config.m_jobSysConfig.m_numThreads = 2;
+	config.m_jobSysConfig.m_numThreads = GetClamped( JobSystem::GetNumCores() - 4, 0, JobSystem::GetNumCores() );
 
 	g_engine = new Engine( config );
 	g_game = new Game();
@@ -111,22 +111,22 @@ void App::Update()
 
 	if( m_isPaused )
 	{
-		g_game->SetGameMusicSpeed( 0.f );
+		//g_game->SetGameMusicSpeed( 0.f );
 	}
 
 	if( m_isSlowMo )
 	{
-		g_game->SetGameMusicSpeed( 0.8f );
+		//g_game->SetGameMusicSpeed( 0.8f );
 	}
 
 	if( m_isFastMo )
 	{
-		g_game->SetGameMusicSpeed( 1.2f );
+		//g_game->SetGameMusicSpeed( 1.2f );
 	}
 
 	if( !m_isPaused && !m_isSlowMo && !m_isFastMo )
 	{
-		g_game->SetGameMusicSpeed( 1.f );
+		//g_game->SetGameMusicSpeed( 1.f );
 	}
 
 	g_game->Update();
