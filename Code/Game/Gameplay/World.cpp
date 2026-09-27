@@ -36,16 +36,6 @@ World::World()
 	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	m_debugVertices.reserve( DEBUG_VERTEX_RESERVE_SIZE );
-	m_debugIndices.reserve( DEBUG_INDEX_RESERVE_SIZE );
-	m_debugVBO = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( DEBUG_VERTEX_RESERVE_SIZE ), sizeof( Vertex ) );
-	m_debugIBO = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( DEBUG_INDEX_RESERVE_SIZE ) );
-
-	unsigned int numVertices = static_cast<unsigned int>( m_debugVertices.size() );
-	unsigned int numIndices = static_cast<unsigned int>( m_debugIndices.size() );
-	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numVertices * sizeof( Vertex ), m_debugVBO );
-	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numIndices * sizeof( unsigned int ), m_debugIBO );
-
 	m_player = new Player( Vec3( -30.f, -50.f, 100.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
@@ -61,12 +51,6 @@ World::~World()
 		delete chunk;
 		chunk = nullptr;
 	}
-
-	delete m_debugVBO;
-	m_debugVBO = nullptr;
-
-	delete m_debugIBO;
-	m_debugIBO = nullptr;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -117,11 +101,11 @@ void World::Render() const
 	{
 		chunk->Render();
 
-		if( g_game->m_debugDraw )
+		/*if( g_game->m_debugDraw )
 		{
 			g_engine->m_render->RenderSetup();
 			g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_debugIndices.size() ), m_debugVBO, m_debugIBO );
-		}
+		}*/
 	}
 
 	m_player->Render();
@@ -502,41 +486,8 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 //-----------------------------------------------------------------------------------------------
 void World::AddDebugForChunk( IntVec2 chunkCoord )
 {
-	float globalCoordX = static_cast<float>( chunkCoord.x * 16 );
-	float globalCoordY = static_cast<float>( chunkCoord.y * 16 );
-
-	Vec3 bbLeft = Vec3( globalCoordX, globalCoordY, 0.f );
-	Vec3 bbRight = Vec3( globalCoordX + 16.f, globalCoordY, 0.f );
-	Vec3 btRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, 0.f );
-	Vec3 btLeft = Vec3( globalCoordX, globalCoordY + 16.f, 0.f );
-
-	Vec3 tbLeft = Vec3( globalCoordX, globalCoordY, CHUNK_MAX_Z );
-	Vec3 tbRight = Vec3( globalCoordX + 16.f, globalCoordY, CHUNK_MAX_Z );
-	Vec3 ttRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, CHUNK_MAX_Z );
-	Vec3 ttLeft = Vec3( globalCoordX, globalCoordY + 16.f, CHUNK_MAX_Z );
-
-	// Debug Chunk Bottom
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, bbRight, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, btRight, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, btLeft, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, bbLeft, 0.05f, 4 );
-
-	// Debug Chunk Top
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbLeft, tbRight, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbRight, ttRight, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttRight, ttLeft, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttLeft, tbLeft, 0.05f, 4 );
-
-	// Debug Chunk Sides
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, tbLeft, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, tbRight, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, ttRight, 0.05f, 4 );
-	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, ttLeft, 0.05f, 4 );
-
-	unsigned int numDebugVertices = static_cast<unsigned int>( m_debugVertices.size() );
-	unsigned int numDebugIndices = static_cast<unsigned int>( m_debugIndices.size() );
-	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numDebugVertices * sizeof( Vertex ), m_debugVBO );
-	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numDebugIndices * sizeof( unsigned int ), m_debugIBO );
+	Chunk* chunk = m_activeChunks.at( chunkCoord );
+	chunk->AddDebug();
 }
 
 //-----------------------------------------------------------------------------------------------

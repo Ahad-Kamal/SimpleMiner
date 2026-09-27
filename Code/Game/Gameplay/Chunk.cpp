@@ -41,6 +41,12 @@ Chunk::Chunk( IntVec2 const& chunkCoord, World* owner, bool canRender /*= true*/
 	IntVec2 globalCoord = ChunkCoordsToGlobalCoords( m_coords );
 	Vec3 globalPos = Vec3( static_cast<float>( globalCoord.x ), static_cast<float>( globalCoord.y ), 0.f ); 
 	m_bounds = AABB3( globalPos, Vec3( globalPos.x + CHUNK_SIZE_X, globalPos.y + CHUNK_SIZE_Y, globalPos.z + CHUNK_SIZE_Z ) );
+
+	// Create Debug
+	m_debugVertices.reserve( DEBUG_VERTEX_RESERVE_SIZE );
+	m_debugIndices.reserve( DEBUG_INDEX_RESERVE_SIZE );
+	m_debugVBO = g_engine->m_render->CreateVertexBuffer( static_cast<unsigned int>( DEBUG_VERTEX_RESERVE_SIZE ), sizeof( Vertex ) );
+	m_debugIBO = g_engine->m_render->CreateIndexBuffer( static_cast<unsigned int>( DEBUG_INDEX_RESERVE_SIZE ) );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -55,6 +61,12 @@ Chunk::~Chunk()
 	m_vbo = nullptr;
 
 	delete m_ibo;
+	m_ibo = nullptr;
+
+	delete m_debugVBO;
+	m_debugVBO = nullptr;
+
+	delete m_debugIBO;
 	m_ibo = nullptr;
 }
 
@@ -71,6 +83,11 @@ void Chunk::Render() const
 	{
 		g_engine->m_render->RenderSetup( m_owner->m_chunkTexture );
 		g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_indices.size() ), m_vbo, m_ibo );
+	}
+	if( g_game->m_debugDraw )
+	{
+		g_engine->m_render->RenderSetup();
+		g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_debugIndices.size() ), m_debugVBO, m_debugIBO );
 	}
 
 	// Uncomment this if you want the game to run like shit lol
@@ -449,4 +466,44 @@ void Chunk::GenerateBlocks()
 			}
 		}
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::AddDebug()
+{
+	float globalCoordX = static_cast<float>( m_coords.x * 16 );
+	float globalCoordY = static_cast<float>( m_coords.y * 16 );
+
+	Vec3 bbLeft = Vec3( globalCoordX, globalCoordY, 0.f );
+	Vec3 bbRight = Vec3( globalCoordX + 16.f, globalCoordY, 0.f );
+	Vec3 btRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, 0.f );
+	Vec3 btLeft = Vec3( globalCoordX, globalCoordY + 16.f, 0.f );
+
+	Vec3 tbLeft = Vec3( globalCoordX, globalCoordY, CHUNK_MAX_Z );
+	Vec3 tbRight = Vec3( globalCoordX + 16.f, globalCoordY, CHUNK_MAX_Z );
+	Vec3 ttRight = Vec3( globalCoordX + 16.f, globalCoordY + 16.f, CHUNK_MAX_Z );
+	Vec3 ttLeft = Vec3( globalCoordX, globalCoordY + 16.f, CHUNK_MAX_Z );
+
+	// Debug Chunk Bottom
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, bbRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, btRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, btLeft, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, bbLeft, 0.05f, 4 );
+
+	// Debug Chunk Top
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbLeft, tbRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, tbRight, ttRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttRight, ttLeft, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, ttLeft, tbLeft, 0.05f, 4 );
+
+	// Debug Chunk Sides
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbLeft, tbLeft, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, bbRight, tbRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btRight, ttRight, 0.05f, 4 );
+	AddVertsForCylinder3D( m_debugVertices, m_debugIndices, btLeft, ttLeft, 0.05f, 4 );
+
+	unsigned int numDebugVertices = static_cast<unsigned int>( m_debugVertices.size() );
+	unsigned int numDebugIndices = static_cast<unsigned int>( m_debugIndices.size() );
+	g_engine->m_render->CopyCPUToGPU( m_debugVertices.data(), numDebugVertices * sizeof( Vertex ), m_debugVBO );
+	g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), numDebugIndices * sizeof( unsigned int ), m_debugIBO );
 }

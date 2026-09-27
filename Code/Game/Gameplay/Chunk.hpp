@@ -36,6 +36,7 @@ public:
 	void LoadChunk();
 
 	void GenerateBlocks();
+	void AddDebug();
 
 public:
 	Blocks m_blocks;
@@ -50,6 +51,12 @@ private:
 
 	VertexBuffer* m_vbo;
 	IndexBuffer* m_ibo;
+
+	VertexList m_debugVertices;
+	IndexList m_debugIndices;
+
+	VertexBuffer* m_debugVBO;
+	IndexBuffer* m_debugIBO;
 
 public:
 	bool m_isDirty = false;

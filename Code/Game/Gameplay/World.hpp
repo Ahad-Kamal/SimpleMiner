@@ -61,12 +61,5 @@ public:
 	//ChunkMap m_chunks;
 	ChunkMap m_activeChunks;
 	Texture* m_chunkTexture = nullptr;
-	Player* m_player = nullptr;
-	
-private:
-	VertexList m_debugVertices;
-	IndexList m_debugIndices;
-
-	VertexBuffer* m_debugVBO;
-	IndexBuffer* m_debugIBO;
+	Player* m_player = nullptr;	
 };
