@@ -17,17 +17,71 @@
 
 
 //-----------------------------------------------------------------------------------------------
-class GenerateChunkJob : public Job
+class ChunkJob : public Job
 {
 public:
-	GenerateChunkJob() = default;
-	virtual void Execute() override
-	{
-		m_chunk->GenerateBlocks();
-		m_chunk->CreateBlocks();
-	}
+	virtual void Execute() override = 0;
 
 	Chunk* m_chunk;
+};
+
+//-----------------------------------------------------------------------------------------------
+class GenerateChunkJob : public ChunkJob
+{
+public:
+	GenerateChunkJob() = delete;
+	GenerateChunkJob( Chunk* chunk )
+	{
+		m_chunk = chunk;
+		m_chunk->m_state = ChunkState::ACTIVATING_QUEUED_GENERATE;
+	}
+
+	virtual void Execute() override
+	{
+		m_chunk->m_state = ChunkState::ACTIVATING_GENERATING;
+		m_chunk->GenerateBlocks();
+		m_chunk->CreateBlocks();
+		m_chunk->m_state = ChunkState::ACTIVATING_GENERATE_COMPLETED;
+	}
+};
+
+//-----------------------------------------------------------------------------------------------
+class LoadChunkJob : public ChunkJob
+{
+public:
+	LoadChunkJob() = delete;
+	LoadChunkJob( Chunk* chunk )
+	{
+		m_chunk = chunk;
+		m_chunk->m_state = ChunkState::ACTIVATING_QUEUED_LOAD;
+	}
+
+	virtual void Execute() override
+	{
+		m_chunk->m_state = ChunkState::ACTIVATING_LOADING;
+		m_chunk->LoadChunk();
+		m_chunk->CreateBlocks();
+		m_chunk->m_state = ChunkState::ACTIVATING_LOAD_COMPLETE;
+	}
+};
+
+//-----------------------------------------------------------------------------------------------
+class SaveChunkJob : public ChunkJob
+{
+public:
+	SaveChunkJob() = delete;
+	SaveChunkJob( Chunk* chunk )
+	{
+		m_chunk = chunk;
+		m_chunk->m_state = ChunkState::DEACTIVATING_QUEUED_SAVE;
+	}
+
+	virtual void Execute() override
+	{
+		m_chunk->m_state = ChunkState::DEACTIVATING_SAVING;
+		m_chunk->SaveChunk();
+		m_chunk->m_state = ChunkState::DEACTIVATING_SAVE_COMPLETE;
+	}
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -81,7 +135,6 @@ void World::Update( float deltaSeconds )
 			else
 			{
 				CreateChunkJob( nearestCoord );
-				ActivateCompletedChunks();
 			}
 		}
 	}
@@ -90,6 +143,8 @@ void World::Update( float deltaSeconds )
 	{
 		DeactivateChunk( currentChunkCoord );
 	}
+
+	ActivateCompletedChunks();
 
 	m_player->Update( deltaSeconds );
 }
@@ -100,12 +155,6 @@ void World::Render() const
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		chunk->Render();
-
-		/*if( g_game->m_debugDraw )
-		{
-			g_engine->m_render->RenderSetup();
-			g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_debugIndices.size() ), m_debugVBO, m_debugIBO );
-		}*/
 	}
 
 	m_player->Render();
@@ -146,12 +195,12 @@ void World::CreateChunkJob( IntVec2 chunkCoord )
 	std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", chunkCoord.x, chunkCoord.y );
 	if( FileExists( fileName ) )
 	{
-		newChunk->LoadChunk();
-		newChunk->CreateBlocks();
+		LoadChunkJob* newChunkJob = new LoadChunkJob( newChunk );
+		g_engine->m_jobSys->AddJob( newChunkJob );
 	}
 	else
 	{
-		GenerateChunkJob* newChunkJob = new GenerateChunkJob();
+		GenerateChunkJob* newChunkJob = new GenerateChunkJob( newChunk );
 		newChunkJob->m_chunk = newChunk;
 		g_engine->m_jobSys->AddJob( newChunkJob );
 	}
@@ -160,16 +209,35 @@ void World::CreateChunkJob( IntVec2 chunkCoord )
 //-----------------------------------------------------------------------------------------------
 void World::ActivateCompletedChunks()
 {
+	int chunksActivated = 0;
+
 	while( true )
 	{
-		GenerateChunkJob* completedJob = static_cast<GenerateChunkJob*>( g_engine->m_jobSys->RetreiveNextCompletedJob() );
+		// Retrieve Job
+		ChunkJob* completedJob = static_cast<ChunkJob*>( g_engine->m_jobSys->RetreiveNextCompletedJob() );
 		if( !completedJob )
 		{
 			break;
 		}
 
+		// Check if job was a save job
 		Chunk* completedChunk = completedJob->m_chunk;
+		if( completedChunk->m_state == ChunkState::DEACTIVATING_SAVE_COMPLETE )
+		{
+			m_activeChunks.erase( completedChunk->m_coords );
+			delete completedChunk;
+			delete completedJob;
+			continue;
+		}
+		// Check if job was a generate or load job
+		if( completedChunk->m_state != ChunkState::ACTIVATING_GENERATE_COMPLETED &&
+			completedChunk->m_state != ChunkState::ACTIVATING_LOAD_COMPLETE )
+		{
+			delete completedJob;
+			continue;
+		}
 
+		// Copy Vertex data to the GPU
 		unsigned int numVertices = static_cast<unsigned int>( completedChunk->m_vertices.size() );
 		unsigned int numIndices = static_cast<unsigned int>( completedChunk->m_indices.size() );
 		g_engine->m_render->CopyCPUToGPU( completedChunk->m_vertices.data(), numVertices * sizeof( Vertex ), completedChunk->m_vbo );
@@ -177,6 +245,16 @@ void World::ActivateCompletedChunks()
 
 		AddDebugForChunk( completedChunk->m_coords );
 		completedChunk->m_canRender = true;
+		completedChunk->m_state = ChunkState::IDLE;
+
+		delete completedJob;
+		chunksActivated++;
+
+		//// Limit the amount of chunks we create per frame
+		//if( chunksActivated >= 1 )
+		//{
+		//	break;
+		//}
 	}
 }
 
@@ -206,11 +284,21 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 	Chunk* chunkToDeactivate = m_activeChunks.at( farthestCoord );
 	if( chunkToDeactivate->m_needsSaving )
 	{
-		chunkToDeactivate->SaveChunk();
+		if( !( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() ) )
+		{
+			chunkToDeactivate->SaveChunk();
+			m_activeChunks.erase( farthestCoord );
+			delete chunkToDeactivate;
+		}
+		else
+		{
+			if( chunkToDeactivate->m_state == ChunkState::IDLE )
+			{
+				SaveChunkJob* newChunkJob = new SaveChunkJob( chunkToDeactivate );
+				g_engine->m_jobSys->AddJob( newChunkJob );
+			}
+		}
 	}
-
-	m_activeChunks.erase( farthestCoord );
-	delete chunkToDeactivate;
 }
 
 //-----------------------------------------------------------------------------------------------

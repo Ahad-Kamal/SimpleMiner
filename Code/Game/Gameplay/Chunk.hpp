@@ -3,12 +3,33 @@
 #include "Game/Gameplay/Definitions/BlockDefinition.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Math/AABB3.hpp"
+#include <atomic>
 
 
 //-----------------------------------------------------------------------------------------------
 class VertexBuffer;
 class IndexBuffer;
 class World;
+
+//-----------------------------------------------------------------------------------------------
+enum class ChunkState
+{
+	IDLE,
+
+	ACTIVATING_QUEUED_GENERATE,
+	ACTIVATING_GENERATING,
+	ACTIVATING_GENERATE_COMPLETED,
+
+	ACTIVATING_QUEUED_LOAD,
+	ACTIVATING_LOADING,
+	ACTIVATING_LOAD_COMPLETE,
+
+	DEACTIVATING_QUEUED_SAVE,
+	DEACTIVATING_SAVING,
+	DEACTIVATING_SAVE_COMPLETE,
+
+	NUM_STATES
+};
 
 //-----------------------------------------------------------------------------------------------
 class Chunk
@@ -59,6 +80,7 @@ private:
 	IndexBuffer* m_debugIBO;
 
 public:
+	std::atomic<ChunkState> m_state = ChunkState::IDLE;
 	bool m_isDirty = false;
 	bool m_needsSaving = true;
 	bool m_canRender = true;
