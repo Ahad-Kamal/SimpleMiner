@@ -306,10 +306,20 @@ void World::DeactivateChunk( Chunk* chunkToDeactivate )
 {
 	if( chunkToDeactivate->m_needsSaving )
 	{
-		chunkToDeactivate->SaveChunk();
+		if( !( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() ) )
+		{
+			chunkToDeactivate->SaveChunk();
+			delete chunkToDeactivate;
+		}
+		else
+		{
+			if( chunkToDeactivate->m_state == ChunkState::IDLE )
+			{
+				chunkToDeactivate->SaveChunk();
+				delete chunkToDeactivate;
+			}
+		}
 	}
-
-	delete chunkToDeactivate;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -344,7 +354,14 @@ void World::RegenerateChunk( IntVec2 chunkCoord )
 	Chunk* chunk = m_activeChunks.at( chunkCoord );
 	chunk->m_vertices.clear();
 	chunk->m_indices.clear();
+
 	chunk->CreateBlocks();
+
+	unsigned int numVertices = static_cast<unsigned int>( chunk->m_vertices.size() );
+	unsigned int numIndices = static_cast<unsigned int>( chunk->m_indices.size() );
+	g_engine->m_render->CopyCPUToGPU( chunk->m_vertices.data(), numVertices * sizeof( Vertex ), chunk->m_vbo );
+	g_engine->m_render->CopyCPUToGPU( chunk->m_indices.data(), numIndices * sizeof( unsigned int ), chunk->m_ibo );
+
 	chunk->m_isDirty = false;
 	chunk->m_needsSaving = true;
 }
@@ -354,7 +371,14 @@ void World::RegenerateChunk( Chunk* chunk )
 {
 	chunk->m_vertices.clear();
 	chunk->m_indices.clear();
+
 	chunk->CreateBlocks();
+
+	unsigned int numVertices = static_cast<unsigned int>( chunk->m_vertices.size() );
+	unsigned int numIndices = static_cast<unsigned int>( chunk->m_indices.size() );
+	g_engine->m_render->CopyCPUToGPU( chunk->m_vertices.data(), numVertices * sizeof( Vertex ), chunk->m_vbo );
+	g_engine->m_render->CopyCPUToGPU( chunk->m_indices.data(), numIndices * sizeof( unsigned int ), chunk->m_ibo );
+
 	chunk->m_isDirty = false;
 	chunk->m_needsSaving = true;
 }
