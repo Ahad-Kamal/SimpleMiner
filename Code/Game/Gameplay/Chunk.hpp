@@ -17,7 +17,7 @@ class Chunk
 
 public:
 	Chunk() = delete;
-	Chunk( IntVec2 const& chunkCoord, World* owner );
+	Chunk( IntVec2 const& chunkCoord, World* owner, bool canRender = true );
 	~Chunk();
 
 	void Update();
@@ -42,9 +42,6 @@ public:
 	IntVec2 m_coords;
 	AABB3 m_bounds;
 
-	bool m_isDirty = false;
-	bool m_needsSaving = true;
-
 private:
 	World* m_owner;
 
@@ -53,6 +50,11 @@ private:
 
 	VertexBuffer* m_vbo;
 	IndexBuffer* m_ibo;
+
+public:
+	bool m_isDirty = false;
+	bool m_needsSaving = true;
+	bool m_canRender = true;
 };
 
 //-----------------------------------------------------------------------------------------------

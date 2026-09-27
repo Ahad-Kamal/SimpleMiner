@@ -17,8 +17,10 @@
 
 
 //-----------------------------------------------------------------------------------------------
-class GenerateChunkJob : Job
+class GenerateChunkJob : public Job
 {
+public:
+	GenerateChunkJob() = default;
 	virtual void Execute() override
 	{
 		m_chunk->GenerateBlocks();
@@ -88,7 +90,15 @@ void World::Update( float deltaSeconds )
 
 		if( nearestCoord != IntVec2( INT_MAX, INT_MAX ) )
 		{
-			ActivateChunk( nearestCoord );
+			if( !( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() ) )
+			{
+				ActivateChunk( nearestCoord );
+			}
+			else
+			{
+				CreateChunkJob( nearestCoord );
+				ActivateCompletedChunks();
+			}
 		}
 	}
 	// Deactivate any chunks too far away
@@ -141,6 +151,49 @@ void World::ActivateChunk( IntVec2 chunkCoord )
 	g_engine->m_render->CopyCPUToGPU( newChunk->m_indices.data(), numIndices * sizeof( unsigned int ), newChunk->m_ibo );
 
 	AddDebugForChunk( chunkCoord );
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::CreateChunkJob( IntVec2 chunkCoord )
+{
+	Chunk* newChunk = new Chunk( chunkCoord, this, false );
+	m_activeChunks.emplace( newChunk->m_coords, newChunk );
+
+	std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", chunkCoord.x, chunkCoord.y );
+	if( FileExists( fileName ) )
+	{
+		newChunk->LoadChunk();
+		newChunk->CreateBlocks();
+	}
+	else
+	{
+		GenerateChunkJob* newChunkJob = new GenerateChunkJob();
+		newChunkJob->m_chunk = newChunk;
+		g_engine->m_jobSys->AddJob( newChunkJob );
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::ActivateCompletedChunks()
+{
+	while( true )
+	{
+		GenerateChunkJob* completedJob = static_cast<GenerateChunkJob*>( g_engine->m_jobSys->RetreiveNextCompletedJob() );
+		if( !completedJob )
+		{
+			break;
+		}
+
+		Chunk* completedChunk = completedJob->m_chunk;
+
+		unsigned int numVertices = static_cast<unsigned int>( completedChunk->m_vertices.size() );
+		unsigned int numIndices = static_cast<unsigned int>( completedChunk->m_indices.size() );
+		g_engine->m_render->CopyCPUToGPU( completedChunk->m_vertices.data(), numVertices * sizeof( Vertex ), completedChunk->m_vbo );
+		g_engine->m_render->CopyCPUToGPU( completedChunk->m_indices.data(), numIndices * sizeof( unsigned int ), completedChunk->m_ibo );
+
+		AddDebugForChunk( completedChunk->m_coords );
+		completedChunk->m_canRender = true;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

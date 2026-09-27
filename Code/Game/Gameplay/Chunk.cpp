@@ -16,9 +16,10 @@
 
 
 //-----------------------------------------------------------------------------------------------
-Chunk::Chunk( IntVec2 const& chunkCoord, World* owner )
+Chunk::Chunk( IntVec2 const& chunkCoord, World* owner, bool canRender /*= true*/ )
 	: m_coords( chunkCoord )
 	, m_owner( owner )
+	, m_canRender( canRender )
 {
 	// Reserve space for vector
 	// 16x16x128
@@ -45,6 +46,11 @@ Chunk::Chunk( IntVec2 const& chunkCoord, World* owner )
 //-----------------------------------------------------------------------------------------------
 Chunk::~Chunk()
 {
+	//if( m_needsSaving )
+	//{
+	//	SaveChunk();
+	//}
+
 	delete m_vbo;
 	m_vbo = nullptr;
 
@@ -61,8 +67,11 @@ void Chunk::Update()
 //-----------------------------------------------------------------------------------------------
 void Chunk::Render() const
 {
-	g_engine->m_render->RenderSetup( m_owner->m_chunkTexture );
-	g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_indices.size() ), m_vbo, m_ibo );
+	if( m_canRender )
+	{
+		g_engine->m_render->RenderSetup( m_owner->m_chunkTexture );
+		g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_indices.size() ), m_vbo, m_ibo );
+	}
 
 	// Uncomment this if you want the game to run like shit lol
 	//g_engine->m_render->DrawVertexArray( m_vertices, m_indices, m_vbo, m_ibo );
@@ -85,11 +94,6 @@ void Chunk::CreateBlocks()
 			}
 		}
 	}
-
-	/*unsigned int numVertices = static_cast<unsigned int>( m_vertices.size() );
-	unsigned int numIndices = static_cast<unsigned int>( m_indices.size() );
-	g_engine->m_render->CopyCPUToGPU( m_vertices.data(), numVertices * sizeof( Vertex ), m_vbo );
-	g_engine->m_render->CopyCPUToGPU( m_indices.data(), numIndices * sizeof( unsigned int ), m_ibo );*/
 }
 
 //-----------------------------------------------------------------------------------------------

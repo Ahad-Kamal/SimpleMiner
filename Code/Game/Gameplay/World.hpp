@@ -38,9 +38,13 @@ public:
 	void Render() const;
 
 	void ActivateChunk( IntVec2 chunkCoord );
+	void CreateChunkJob( IntVec2 chunkCoord );
+	void ActivateCompletedChunks();
+
 	void DeactivateChunk( IntVec2 chunkCoord );
 	void DeactivateChunk( Chunk* chunkToDeactivate );
 	void DeactivateAllChunks();
+
 	bool CheckForDirtyChunks(); // returns true if dirty chunk was found
 	void RegenerateChunk( IntVec2 chunkCoord );
 	void RegenerateChunk( Chunk* chunk );
