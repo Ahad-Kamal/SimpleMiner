@@ -249,12 +249,6 @@ void World::ActivateCompletedChunks()
 
 		delete completedJob;
 		chunksActivated++;
-
-		//// Limit the amount of chunks we create per frame
-		//if( chunksActivated >= 1 )
-		//{
-		//	break;
-		//}
 	}
 }
 
@@ -325,6 +319,15 @@ void World::DeactivateChunk( Chunk* chunkToDeactivate )
 //-----------------------------------------------------------------------------------------------
 void World::DeactivateAllChunks()
 {
+	if( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() )
+	{
+		while( g_engine->m_jobSys->HasPendingJobs() || g_engine->m_jobSys->HasExecutingJobs() )
+		{
+		}
+
+		ActivateCompletedChunks();
+	}
+
 	for( auto& [coord, chunk] : m_activeChunks )
 	{
 		DeactivateChunk( chunk );
@@ -598,8 +601,12 @@ IntVec2 World::GetNextNearestCoord( IntVec2 currentCoord )
 //-----------------------------------------------------------------------------------------------
 void World::AddDebugForChunk( IntVec2 chunkCoord )
 {
-	Chunk* chunk = m_activeChunks.at( chunkCoord );
-	chunk->AddDebug();
+	Chunk* chunk = m_activeChunks[ chunkCoord ];
+
+	if( chunk )
+	{
+		chunk->AddDebug();
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
