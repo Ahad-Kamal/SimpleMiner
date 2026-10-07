@@ -46,7 +46,7 @@ void Game::Startup()
 	m_gameClock = new Clock( Clock::GetSystemClock() );
 	//m_gameClock->SetMaxFrameRate( 60 );
 
-	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/BlockSpriteSheet_Classic_Faithful_32x.png" );
+	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Dokucraft_Light_32px.png" );
 	g_terrainSpriteSheet = new SpriteSheet( *terrainTexture, IntVec2( 8, 8 ) );
 
 	BlockDefinition::InitializeBlockDefs();
