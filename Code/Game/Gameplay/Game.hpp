@@ -67,6 +67,7 @@ public:
 	GameState	m_nextState = GAME_STATE_ATTRACT;
 
 	bool m_debugDraw = false;
+	bool m_saveChunks = false;
 
 private:
 	Vertex m_startVerts[ 3 ];

@@ -276,7 +276,7 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 	}
 
 	Chunk* chunkToDeactivate = m_activeChunks.at( farthestCoord );
-	if( chunkToDeactivate->m_needsSaving )
+	if( chunkToDeactivate->m_needsSaving && g_game->m_saveChunks )
 	{
 		if( !( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() ) )
 		{
@@ -293,12 +293,17 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 			}
 		}
 	}
+	else
+	{
+		m_activeChunks.erase( farthestCoord );
+		delete chunkToDeactivate;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
 void World::DeactivateChunk( Chunk* chunkToDeactivate )
 {
-	if( chunkToDeactivate->m_needsSaving )
+	if( chunkToDeactivate->m_needsSaving && g_game->m_saveChunks )
 	{
 		if( !( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() ) )
 		{
