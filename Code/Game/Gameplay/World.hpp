@@ -54,7 +54,6 @@ public:
 
 private:
 	void AddDebugForChunk( IntVec2 chunkCoord );
-	void GenerateBlocksForChunk( Chunk* chunk );
 	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
 
 public:

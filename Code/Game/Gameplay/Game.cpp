@@ -271,7 +271,12 @@ void Game::UpdateKeyboardInput()
 	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_F2 ) )
 	{
 		m_debugDraw = !m_debugDraw;
-	}	
+	}
+	
+	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_F3 ) )
+	{
+		m_updateChunks = !m_updateChunks;
+	}
 
 	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_F8 ) )
 	{

@@ -90,7 +90,7 @@ World::World()
 	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	m_player = new Player( Vec3( -30.f, -50.f, 100.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	m_player = new Player( Vec3( -30.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 
@@ -115,33 +115,37 @@ void World::Update( float deltaSeconds )
 		chunk->Update();
 	}
 
-	// Only do one of these per frame
-	// If there is a dirty chunk regenerate it
-	if( CheckForDirtyChunks() )
+	if( g_game->m_updateChunks )
 	{
-	}
-	// Activate new chunk, if able
-	IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
-	if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS )
-	{
-		IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
+		// Only do one of these per frame
+		// If there is a dirty chunk regenerate it
 
-		if( nearestCoord != IntVec2( INT_MAX, INT_MAX ) )
+		if( CheckForDirtyChunks() )
 		{
-			if( !( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() ) )
+		}
+		// Activate new chunk, if able
+		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
+		if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS )
+		{
+			IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
+
+			if( nearestCoord != IntVec2( INT_MAX, INT_MAX ) )
 			{
-				ActivateChunk( nearestCoord );
-			}
-			else
-			{
-				CreateChunkJob( nearestCoord );
+				if( !( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() ) )
+				{
+					ActivateChunk( nearestCoord );
+				}
+				else
+				{
+					CreateChunkJob( nearestCoord );
+				}
 			}
 		}
-	}
-	// Deactivate any chunks too far away
-	else
-	{
-		DeactivateChunk( currentChunkCoord );
+		// Deactivate any chunks too far away
+		else
+		{
+			DeactivateChunk( currentChunkCoord );
+		}
 	}
 
 	ActivateCompletedChunks();
@@ -389,186 +393,6 @@ void World::RegenerateChunk( Chunk* chunk )
 
 	chunk->m_isDirty = false;
 	chunk->m_needsSaving = true;
-}
-
-//-----------------------------------------------------------------------------------------------
-void World::GenerateBlocksForChunk( Chunk* chunk )
-{
-	// Derive deterministic seeds for each noise channel
-	unsigned int terrainSeed = GAME_SEED;
-	unsigned int humiditySeed = GAME_SEED + 1;
-	unsigned int temperatureSeed = GAME_SEED + 2;
-	unsigned int hillSeed = GAME_SEED + 3;
-	unsigned int oceanSeed = GAME_SEED + 4;
-	unsigned int dirtSeed = GAME_SEED + 5;
-
-	// Allocate per-(x,y) maps
-	int heightMapXY[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	int dirtDepthMapXY[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	float humidityMapXY[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	float temperatureMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-
-	// Pass 1: compute surface & biome fields per (x,y) pillar
-	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
-	{
-		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
-		{
-			int globalX = ( chunk->m_coords.x * CHUNK_SIZE_X ) + indexX;
-			int globalY = ( chunk->m_coords.y * CHUNK_SIZE_Y ) + indexY;
-
-			float humidity = 0.5f + 0.5f * Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ), 
-				HUMIDITY_NOISE_SCALE, HUMIDITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, 
-				DEFAULT_NOISE_OCTAVE_SCALE,	true, humiditySeed );
-
-			float temperature = Get2dNoiseNegOneToOne( globalX, globalY, temperatureSeed ) * TEMPERATURE_RAW_NOISE_SCALE;
-			temperature += 0.5f + 0.5f * Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ), 
-				TEMPERATURE_NOISE_SCALE, TEMPERATURE_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, 
-				DEFAULT_NOISE_OCTAVE_SCALE,	true, temperatureSeed );
-
-			float rawHill = Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-				HILLINESS_NOISE_SCALE, HUMIDITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,
-				DEFAULT_NOISE_OCTAVE_SCALE, true, hillSeed );
-			float hill = SmoothStep3( RangeMap( rawHill, -1.f, 1.f, 0.f, 1.f ) );
-
-			float ocean = Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-				OCEANESS_NOISE_SCALE, OCEANESS_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, 
-				DEFAULT_NOISE_OCTAVE_SCALE, true, oceanSeed );
-
-			float rawTerrain = Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-				TERRAIN_NOISE_SCALE, TERRAIN_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,
-				DEFAULT_NOISE_OCTAVE_SCALE, true, terrainSeed );
-
-			// Base terrain height with river/hill shaping
-			float terrainHeightF = DEFAULT_TERRAIN_HEIGHT + ( hill * 
-				RangeMap( fabsf( rawTerrain ), 0.f, 1.f, -RIVER_DEPTH, DEFAULT_TERRAIN_HEIGHT ) );
-
-			// Ocean depressions
-			if( ocean > OCEAN_START_THRESHOLD )
-			{
-				float oceanBlend = RangeMapClamped( ocean, OCEAN_START_THRESHOLD, OCEAN_END_THRESHOLD, 0.f, 1.f );
-				terrainHeightF -= Interpolate( 0.f, OCEAN_DEPTH, oceanBlend );
-			}
-
-			// Dirt layer thickness driven by noise
-			float dirtDepthPct = Get2dNoiseZeroToOne( globalX, globalY, dirtSeed );
-			float dirtDepth = MIN_DIRT_OFFSET_Z + std::round( dirtDepthPct * ( MAX_DIRT_OFFSET_Z - MIN_DIRT_OFFSET_Z ) );
-
-			int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
-			humidityMapXY[ indexXY ] = humidity;
-			temperatureMap[ indexXY ] = temperature;
-			heightMapXY[ indexXY ] = static_cast<int>( floorf( terrainHeightF ) );
-			dirtDepthMapXY[ indexXY ] = static_cast<int>( dirtDepth );
-		}
-	}
-
-	// Pass 2: assign block types for every (x,y,z)
-	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
-	{
-		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
-		{
-			for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
-			{
-				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
-				IntVec3 globalCoords = GetGlobalCoords( chunk->m_coords, localCoords );
-				int index = LocalCoordsToIndex( localCoords );
-				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
-				BlockType type = BlockType::AIR;
-				Block& currentBlock = chunk->m_blocks[ index ];
-
-				float humidity = humidityMapXY[ indexXY ];
-				float temperature = temperatureMap[ indexXY ];
-				int terrainHeight = heightMapXY[ indexXY ];
-				int dirtDepth = dirtDepthMapXY[ indexXY ];
-
-				// Temperature-driven ice ceiling depth
-				int iceDepth = static_cast<int>( DEFAULT_TERRAIN_HEIGHT - floorf( RangeMapClamped( 
-					temperature, ICE_TEMPERATURE_MAX, ICE_TEMPERATURE_MIN, ICE_DEPTH_MIN, ICE_DEPTH_MAX ) ) );
-
-				// Water and ice between surface and sea level
-				if( globalCoords.z > terrainHeight && globalCoords.z < SEA_LEVEL_Z )
-				{
-					type = BlockType::WATER;
-					if( temperature < 0.38f && globalCoords.z > iceDepth )
-					{
-						type = BlockType::ICE;
-					}
-
-					currentBlock.m_type = type;
-				}
-
-				// Surface block (grass vs sand by humidity and elevation)
-				if( globalCoords.z == terrainHeight )
-				{
-					type = BlockType::GRASS;
-					if( humidity < MIN_SAND_HUMIDITY )
-					{
-						type = BlockType::SAND;
-					}
-					if( humidity < MAX_SAND_HUMIDITY && terrainHeight <= DEFAULT_TERRAIN_HEIGHT )
-					{
-						type = BlockType::SAND;
-					}
-
-					currentBlock.m_type = type;
-				}
-
-				// Subsurface: dirt or sand cap above stone/ores
-				int dirtTopZ = terrainHeight - dirtDepth;
-				int sandTopZ = terrainHeight - static_cast<int>( floorf( RangeMapClamped( 
-					humidity, MIN_SAND_DEPTH_HUMIDITY, MAX_SAND_HUMIDITY, SAND_DEPTH_MIN, SAND_DEPTH_MAX ) ) );
-
-				if( globalCoords.z < terrainHeight && globalCoords.z >= dirtTopZ )
-				{
-					type = BlockType::DIRT;
-					if( globalCoords.z > sandTopZ )
-					{
-						type = BlockType::SAND;
-					}
-
-					currentBlock.m_type = type;
-				}
-
-				// Deep underground: special layers, lava/obsidian, ores, stone
-				if( globalCoords.z < dirtTopZ )
-				{
-					if( globalCoords.z == OBSIDIAN_Z )
-					{
-						type = BlockType::OBSIDIAN;
-					}
-					else if( globalCoords.z == LAVA_Z )
-					{
-						type = BlockType::LAVA;
-					}
-					else
-					{
-						float oreNoise = Get3dNoiseZeroToOne( globalCoords.x, globalCoords.y, globalCoords.z );
-						if( oreNoise < DIAMOND_CHANCE )
-						{
-							type = BlockType::DIAMOND;
-						}
-						else if( oreNoise < GOLD_CHANCE )
-						{
-							type = BlockType::GOLD;
-						}
-						else if( oreNoise < IRON_CHANCE )
-						{
-							type = BlockType::IRON;
-						}
-						else if( oreNoise < COAL_CHANCE )
-						{
-							type = BlockType::COAL;
-						}
-						else
-						{
-							type = BlockType::STONE;
-						}
-					}
-
-					currentBlock.m_type = type;
-				}
-			}
-		}
-	}
 }
 
 //-----------------------------------------------------------------------------------------------

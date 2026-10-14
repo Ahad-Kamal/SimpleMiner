@@ -68,6 +68,7 @@ public:
 
 	bool m_debugDraw = false;
 	bool m_saveChunks = false;
+	bool m_updateChunks = true;
 
 private:
 	Vertex m_startVerts[ 3 ];
