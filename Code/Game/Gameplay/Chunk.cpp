@@ -303,12 +303,16 @@ void Chunk::GenerateBlocks()
 				BlockType type = BlockType::AIR;
 				Block& currentBlock = m_blocks[ index ];
 
-				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 64.f, 2, 0.5, 2.f, true, 0 ) + ( 0.02f * ( globalCoords.z - 64 ) );
+				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 64.f, 2, 0.5, 2.f, true, 1 ) + ( 0.02f * ( globalCoords.z - 64 ) );
 				densityValue = RangeMap( densityValue, -1.f, 1.f, 1.f, -1.f );
 
 				if( densityValue > 0.f )
 				{
 					type = BlockType::STONE;
+				}
+				else if( globalCoords.z < 64.f )
+				{
+					type = BlockType::WATER;
 				}
 
 				currentBlock.m_type = type;
