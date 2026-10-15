@@ -158,4 +158,5 @@ IntVec3 GlobalCoordsToLocalCoords( IntVec3 const& globalCoords );
 IntVec3 GetGlobalCoords( IntVec2 const& chunkCoords, int blockIndex );
 IntVec3 GetGlobalCoords( IntVec2 const& chunkCoords, const IntVec3& localCoords );
 IntVec3 GetGlobalCoords( Vec3 const& position );
+IntVec2 GetGlobalCoords( IntVec2 const& chunkCoords, const IntVec2& localCoords );
 IntVec3 ChunkCoordsToGlobalCoords( IntVec2 const& chunkCoord );

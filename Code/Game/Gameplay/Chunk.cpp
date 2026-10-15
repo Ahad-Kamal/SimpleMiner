@@ -5,13 +5,14 @@
 #include "Game/Framework/GameCommon.hpp"
 #include "Game/Framework/BlockIterator.hpp"
 #include "Engine/Core/Engine.hpp"
-#include "Engine/Math/IntVec3.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Core/FileUtils.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
-#include "ThirdParty/SquirrelNoise/Noise/RawNoise.hpp"
+#include "Engine/Math/IntVec3.hpp"
+#include "Engine/Math/Curve1D.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "ThirdParty/SquirrelNoise/Noise/RawNoise.hpp"
 #include "ThirdParty/SquirrelNoise/Noise/SmoothNoise.hpp"
 
 
@@ -291,6 +292,26 @@ void Chunk::LoadChunk()
 //-----------------------------------------------------------------------------------------------
 void Chunk::GenerateBlocks()
 {
+	float heightOffsetMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	LinearCurve1D heightCurve = LinearCurve1D( -1.f, 1.f );
+	float squashMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	LinearCurve1D squashCurve = LinearCurve1D( -0.1f, 0.1f );
+
+	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+	{
+		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+		{
+			IntVec2 localCoords = IntVec2( indexX, indexY );
+			IntVec2 globalCoords = GetGlobalCoords( m_coords, localCoords );
+			float noiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ), 0.1f );
+			int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
+			float t = RangeMap( noiseValue, -1.f, 1.f, 0.f, 1.f );
+
+			heightOffsetMap[ indexXY ] = heightCurve.Evaluate( t );
+			squashMap[ indexXY ] = squashCurve.Evaluate( t );
+		}
+	}
+
 	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
 	{
 		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
@@ -299,11 +320,20 @@ void Chunk::GenerateBlocks()
 			{
 				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
 				Vec3 globalCoords = Vec3( GetGlobalCoords( m_coords, localCoords ) );
+
 				int index = LocalCoordsToIndex( localCoords );
 				BlockType type = BlockType::AIR;
 				Block& currentBlock = m_blocks[ index ];
 
-				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 64.f, 2, 0.5, 2.f, true, 1 ) + ( 0.02f * ( globalCoords.z - 64 ) );
+				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
+				float height = heightOffsetMap[ indexXY ];
+				float squash = squashMap[ indexXY ];
+
+				float baseTerrainHeight = DEFAULT_TERRAIN_HEIGHT + ( height * ( CHUNK_SIZE_Z * 0.5f ) );
+				float heightOffset = ( globalCoords.z - baseTerrainHeight ) / baseTerrainHeight;
+				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 64.f, 2, 0.5, 2.f, true, 1 ) + ( 0.02f * ( globalCoords.z - DEFAULT_TERRAIN_HEIGHT ) );
+				densityValue += height;
+				densityValue -= squash * heightOffset;
 				densityValue = RangeMap( densityValue, -1.f, 1.f, 1.f, -1.f );
 
 				if( densityValue > 0.f )

@@ -128,6 +128,14 @@ IntVec3 GetGlobalCoords( const Vec3& position )
 }
 
 //-----------------------------------------------------------------------------------------------
+IntVec2 GetGlobalCoords( IntVec2 const& chunkCoords, const IntVec2& localCoords )
+{
+	IntVec3 globalCoords = ChunkCoordsToGlobalCoords( chunkCoords ) + localCoords;
+
+	return IntVec2( globalCoords );
+}
+
+//-----------------------------------------------------------------------------------------------
 IntVec3 ChunkCoordsToGlobalCoords( IntVec2 const& chunkCoord )
 {
 	int x = chunkCoord.x << CHUNK_BITS_X;
