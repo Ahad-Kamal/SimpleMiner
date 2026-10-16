@@ -326,14 +326,14 @@ void Chunk::GenerateBlocks()
 				Block& currentBlock = m_blocks[ index ];
 
 				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
-				float height = heightOffsetMap[ indexXY ];
+				float heightOffset = heightOffsetMap[ indexXY ];
 				float squash = squashMap[ indexXY ];
 
-				float baseTerrainHeight = DEFAULT_TERRAIN_HEIGHT + ( height * ( CHUNK_SIZE_Z * 0.5f ) );
-				float heightOffset = ( globalCoords.z - baseTerrainHeight ) / baseTerrainHeight;
+				float baseTerrainHeight = DEFAULT_TERRAIN_HEIGHT + ( heightOffset * ( CHUNK_SIZE_Z * 0.5f ) );
+				float terrainOffset = ( globalCoords.z - baseTerrainHeight ) / baseTerrainHeight;
 				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 64.f, 2, 0.5, 2.f, true, 1 ) + ( 0.02f * ( globalCoords.z - DEFAULT_TERRAIN_HEIGHT ) );
-				densityValue += height;
-				densityValue -= squash * heightOffset;
+				densityValue += heightOffset;
+				densityValue -= squash * terrainOffset;
 				densityValue = RangeMap( densityValue, -1.f, 1.f, 1.f, -1.f );
 
 				if( densityValue > 0.f )
