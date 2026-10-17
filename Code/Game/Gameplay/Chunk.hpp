@@ -3,6 +3,7 @@
 #include "Game/Gameplay/Definitions/BlockDefinition.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 #include "Engine/Math/AABB3.hpp"
+#include "Engine/Math/Curve1D.hpp"
 #include <atomic>
 
 
@@ -57,6 +58,9 @@ public:
 	void LoadChunk();
 
 	void GenerateBlocks();
+	static PiecewiseCurve1D CreateContinentalHeightCurve();
+	static PiecewiseCurve1D CreateContinentalSquashCurve();
+
 	void AddDebug();
 
 public:

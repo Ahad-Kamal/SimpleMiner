@@ -292,10 +292,10 @@ void Chunk::LoadChunk()
 //-----------------------------------------------------------------------------------------------
 void Chunk::GenerateBlocks()
 {
-	float heightOffsetMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	LinearCurve1D heightCurve = LinearCurve1D( -1.f, 1.f );
-	float squashMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	LinearCurve1D squashCurve = LinearCurve1D( -0.1f, 0.1f );
+	float continentHeightOffsetMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	PiecewiseCurve1D continentHeightCurve = CreateContinentalHeightCurve();
+	float continentSquashMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	PiecewiseCurve1D continentSquashCurve = CreateContinentalSquashCurve();
 
 	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
 	{
@@ -303,12 +303,12 @@ void Chunk::GenerateBlocks()
 		{
 			IntVec2 localCoords = IntVec2( indexX, indexY );
 			IntVec2 globalCoords = GetGlobalCoords( m_coords, localCoords );
-			float noiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ), 0.1f );
+			float noiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ), CONTINENT_NOISE_SCALE, CONTINENT_NOISE_OCTAVES );
 			int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
 			float t = RangeMap( noiseValue, -1.f, 1.f, 0.f, 1.f );
 
-			heightOffsetMap[ indexXY ] = heightCurve.Evaluate( t );
-			squashMap[ indexXY ] = squashCurve.Evaluate( t );
+			continentHeightOffsetMap[ indexXY ] = continentHeightCurve.Evaluate( t );
+			continentSquashMap[ indexXY ] = continentSquashCurve.Evaluate( t );
 		}
 	}
 
@@ -326,21 +326,24 @@ void Chunk::GenerateBlocks()
 				Block& currentBlock = m_blocks[ index ];
 
 				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
-				float heightOffset = heightOffsetMap[ indexXY ];
-				float squash = squashMap[ indexXY ];
+				float continentHeightOffset = continentHeightOffsetMap[ indexXY ];
+				float continentSquash = continentSquashMap[ indexXY ];
 
-				float baseTerrainHeight = DEFAULT_TERRAIN_HEIGHT + ( heightOffset * ( CHUNK_SIZE_Z * 0.5f ) );
+				float baseTerrainHeight = DEFAULT_TERRAIN_HEIGHT + ( continentHeightOffset * ( CHUNK_SIZE_Z * 0.5f ) );
 				float terrainOffset = ( globalCoords.z - baseTerrainHeight ) / baseTerrainHeight;
-				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 64.f, 2, 0.5, 2.f, true, 1 ) + ( 0.02f * ( globalCoords.z - DEFAULT_TERRAIN_HEIGHT ) );
-				densityValue += heightOffset;
-				densityValue -= squash * terrainOffset;
+				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 
+										DENSITY_NOISE_SCALE, DENSITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED ) 
+										+ ( DENSITY_BIAS * ( globalCoords.z - DEFAULT_TERRAIN_HEIGHT ) );
+
+				densityValue += continentHeightOffset;
+				densityValue -= continentSquash * terrainOffset;
 				densityValue = RangeMap( densityValue, -1.f, 1.f, 1.f, -1.f );
 
 				if( densityValue > 0.f )
 				{
 					type = BlockType::STONE;
 				}
-				else if( globalCoords.z < 64.f )
+				else if( globalCoords.z <= SEA_LEVEL )
 				{
 					type = BlockType::WATER;
 				}
@@ -529,6 +532,98 @@ void Chunk::GenerateBlocks()
 		}
 		*/
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+PiecewiseCurve1D Chunk::CreateContinentalHeightCurve()
+{
+	std::vector<SubCurve> subCurves;
+
+	LinearCurve1D* curve1 = new LinearCurve1D( -1.f, -0.85f );
+	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
+	subCurves.push_back( subCurve1 );
+
+	LinearCurve1D* curve2 = new LinearCurve1D( -0.85f, -0.38f );
+	SubCurve subCurve2 = SubCurve( -0.45f, curve2 );
+	subCurves.push_back( subCurve2 );
+
+	LinearCurve1D* curve3 = new LinearCurve1D( -0.38f, -0.33f );
+	SubCurve subCurve3 = SubCurve( -0.42f, curve3 );
+	subCurves.push_back( subCurve3 );
+
+	LinearCurve1D* curve4 = new LinearCurve1D( -0.33f, -0.32f );
+	SubCurve subCurve4 = SubCurve( -0.38f, curve4 );
+	subCurves.push_back( subCurve4 );
+
+	LinearCurve1D* curve5 = new LinearCurve1D( -0.32f, -0.3f );
+	SubCurve subCurve5 = SubCurve( -0.27f, curve5 );
+	subCurves.push_back( subCurve5 );
+
+	LinearCurve1D* curve6 = new LinearCurve1D( -0.27f, -0.05f );
+	SubCurve subCurve6 = SubCurve( -0.23f, curve6 );
+	subCurves.push_back( subCurve6 );
+
+	LinearCurve1D* curve7 = new LinearCurve1D( -0.05f, -0.02f );
+	SubCurve subCurve7 = SubCurve( -0.22f, curve7 );
+	subCurves.push_back( subCurve7 );
+
+	LinearCurve1D* curve8 = new LinearCurve1D( -0.02f, 0.f );
+	SubCurve subCurve8 = SubCurve( -0.20f, curve8 );
+	subCurves.push_back( subCurve8 );
+
+	LinearCurve1D* curve9 = new LinearCurve1D( 0.02f, 0.1f );
+	SubCurve subCurve9 = SubCurve( -0.1f, curve9 );
+	subCurves.push_back( subCurve9 );
+
+	LinearCurve1D* curve10 = new LinearCurve1D( 0.1f, 0.3f );
+	SubCurve subCurve10= SubCurve( 0.05f, curve10 );
+	subCurves.push_back( subCurve10 );
+
+	LinearCurve1D* curve11 = new LinearCurve1D( 0.3f, 0.4f );
+	SubCurve subCurve11 = SubCurve( 0.2f, curve11 );
+	subCurves.push_back( subCurve11 );
+
+	LinearCurve1D* curve12 = new LinearCurve1D( 0.4f, 0.5f );
+	SubCurve subCurve12 = SubCurve( 0.35f, curve12 );
+	subCurves.push_back( subCurve12 );
+
+	LinearCurve1D* curve13 = new LinearCurve1D( 0.5f, 0.85f );
+	SubCurve subCurve13 = SubCurve( 0.65f, curve13 );
+	subCurves.push_back( subCurve13 );
+
+	LinearCurve1D* curve14 = new LinearCurve1D( 0.85f, 1.f );
+	SubCurve subCurve14 = SubCurve( 0.85f, curve14 );
+	subCurves.push_back( subCurve14 );
+
+	return subCurves;
+}
+
+//-----------------------------------------------------------------------------------------------
+PiecewiseCurve1D Chunk::CreateContinentalSquashCurve()
+{
+	std::vector<SubCurve> subCurves;
+
+	LinearCurve1D* curve1 = new LinearCurve1D( 0.05f, 0.f );
+	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
+	subCurves.push_back( subCurve1 );
+
+	LinearCurve1D* curve2 = new LinearCurve1D( 0.f, 0.05f );
+	SubCurve subCurve2 = SubCurve( -0.2f, curve2 );
+	subCurves.push_back( subCurve2 );
+
+	LinearCurve1D* curve3 = new LinearCurve1D( 0.05f, 0.05f );
+	SubCurve subCurve3 = SubCurve( 0.05f, curve3 );
+	subCurves.push_back( subCurve3 );
+
+	LinearCurve1D* curve4 = new LinearCurve1D( 0.05f, 0.02f );
+	SubCurve subCurve4 = SubCurve( 0.35f, curve4 );
+	subCurves.push_back( subCurve4 );
+
+	LinearCurve1D* curve5 = new LinearCurve1D( 0.02f, 0.f );
+	SubCurve subCurve5 = SubCurve( 0.45f, curve5 );
+	subCurves.push_back( subCurve5 );
+
+	return subCurves;
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -84,12 +84,7 @@ constexpr int CHUNK_INDEX_RESERVE_SIZE = 75000;
 constexpr int DEBUG_VERTEX_RESERVE_SIZE = 1000000;
 constexpr int DEBUG_INDEX_RESERVE_SIZE = 2000000;
 
-constexpr unsigned int GAME_SEED = 5u;
-
-constexpr float DEFAULT_OCTAVE_PERSISTANCE = 0.5f;
-constexpr float DEFAULT_NOISE_OCTAVE_SCALE = 2.0f;
-
-constexpr float DEFAULT_TERRAIN_HEIGHT = 64.0f;
+// Old generation values
 constexpr float RIVER_DEPTH = 8.0f;
 constexpr float TERRAIN_NOISE_SCALE = 200.0f;
 constexpr unsigned int TERRAIN_NOISE_OCTAVES = 5u;
@@ -127,13 +122,38 @@ constexpr float MAX_SAND_DEPTH_HUMIDITY = 0.0f;
 constexpr float SAND_DEPTH_MIN = 0.0f;
 constexpr float SAND_DEPTH_MAX = 6.0f;
 
+// New generation values
+constexpr unsigned int GAME_SEED = 1u;
+
+constexpr float DEFAULT_OCTAVE_PERSISTANCE = 0.5f;
+constexpr float DEFAULT_NOISE_OCTAVE_SCALE = 2.0f;
+constexpr float DEFAULT_TERRAIN_HEIGHT = 76.f;
+constexpr int SEA_LEVEL = 63;
+
+constexpr float DENSITY_NOISE_SCALE = 64.f;
+constexpr int DENSITY_NOISE_OCTAVES = 4;
+constexpr int DENSITY_DEFAULT_TERRAIN_HEIGHT = CHUNK_SIZE_Z / 2;
+constexpr float DENSITY_BIAS = 4.f / CHUNK_SIZE_Z ;
+
+constexpr float CONTINENT_NOISE_SCALE = 1024.f;
+constexpr int CONTINENT_NOISE_OCTAVES = 4;
+
+constexpr float EROSION_NOISE_SCALE = 256.f;
+constexpr int EROSION_NOISE_OCTAVES = 4;
+constexpr int EROSION_DEFAULT_TERRAIN_HEIGHT = CHUNK_SIZE_Z / 2;
+constexpr float EROSION_SQUASHING = 4.f / CHUNK_SIZE_Z;
+
+constexpr float PEAKS_AND_VALLEYS_NOISE_SCALE = 256.f;
+constexpr int PEAKS_AND_VALLEYS_NOISE_OCTAVES = 4;
+constexpr int PEAKS_AND_VALLEYS_DEFAULT_TERRAIN_HEIGHT = CHUNK_SIZE_Z / 8;
+constexpr float PEAKS_AND_VALLEYS_SQUASHING = 1.f / CHUNK_SIZE_Z;
+
 constexpr float COAL_CHANCE = 0.05f;
 constexpr float IRON_CHANCE = 0.02f;
 constexpr float GOLD_CHANCE = 0.005f;
 constexpr float DIAMOND_CHANCE = 0.0001f;
 constexpr int OBSIDIAN_Z = 1;
 constexpr int LAVA_Z = 0;
-
 
 //-----------------------------------------------------------------------------------------------
 extern SoundID audio_music;
