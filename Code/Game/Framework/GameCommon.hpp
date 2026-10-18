@@ -123,11 +123,10 @@ constexpr float SAND_DEPTH_MIN = 0.0f;
 constexpr float SAND_DEPTH_MAX = 6.0f;
 
 // New generation values
-constexpr unsigned int GAME_SEED = 1u;
+constexpr unsigned int GAME_SEED = 0u;
 
 constexpr float DEFAULT_OCTAVE_PERSISTANCE = 0.5f;
 constexpr float DEFAULT_NOISE_OCTAVE_SCALE = 2.0f;
-constexpr float DEFAULT_TERRAIN_HEIGHT = 64.f;
 constexpr int SEA_LEVEL = 63;
 
 constexpr float DENSITY_NOISE_SCALE = 64.f;
@@ -137,6 +136,7 @@ constexpr float DENSITY_BIAS = 4.f / CHUNK_SIZE_Z ;
 
 constexpr float CONTINENT_NOISE_SCALE = 1024.f;
 constexpr int CONTINENT_NOISE_OCTAVES = 4;
+constexpr float CONTINENT_DEFAULT_TERRAIN_HEIGHT = 64.f;
 
 constexpr float EROSION_NOISE_SCALE = 256.f;
 constexpr int EROSION_NOISE_OCTAVES = 4;

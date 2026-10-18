@@ -302,10 +302,10 @@ void Chunk::GenerateBlocks()
 	float erosionSquashMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
 	PiecewiseCurve1D erosionSquashCurve = CreateErosionSquashCurve();
 
-	float peakValleyHeightOffsetMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	PiecewiseCurve1D peakValleyHeightCurve = CreatePeaksAndValleysHeightCurve();
-	float peakValleySquashMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	PiecewiseCurve1D peakValleySquashCurve = CreatePeaksAndValleysSquashCurve();
+	float pvHeightOffsetMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	PiecewiseCurve1D pvHeightCurve = CreatePeaksAndValleysHeightCurve();
+	float pvSquashMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	PiecewiseCurve1D pvSquashCurve = CreatePeaksAndValleysSquashCurve();
 
 	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
 	{
@@ -317,16 +317,22 @@ void Chunk::GenerateBlocks()
 
 			float continentNoiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ), 
 										CONTINENT_NOISE_SCALE, CONTINENT_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
-			float continentT = RangeMap( continentNoiseValue, -1.f, 1.f, -1.f, 1.f );
 
-			continentHeightOffsetMap[ indexXY ] = continentHeightCurve.Evaluate( continentT );
-			continentSquashMap[ indexXY ] = continentSquashCurve.Evaluate( continentT );
+			continentHeightOffsetMap[ indexXY ] = continentHeightCurve.Evaluate( continentNoiseValue );
+			continentSquashMap[ indexXY ] = continentSquashCurve.Evaluate( continentNoiseValue );
 
-			//erosionHeightOffsetMap[ indexXY ] = erosionHeightCurve.Evaluate( continentT );
-			//erosionSquashMap[ indexXY ] = erosionSquashCurve.Evaluate( continentT );
+			float erosionNoiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ),
+										EROSION_NOISE_SCALE, EROSION_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
 
-			//peakValleyHeightOffsetMap[ indexXY ] = peakValleyHeightCurve.Evaluate( continentT );
-			//peakValleySquashMap[ indexXY ] = peakValleySquashCurve.Evaluate( continentT );
+			erosionHeightOffsetMap[ indexXY ] = erosionHeightCurve.Evaluate( erosionNoiseValue );
+			erosionSquashMap[ indexXY ] = erosionSquashCurve.Evaluate( erosionNoiseValue );
+
+			float pvNoiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ),
+				PEAKS_AND_VALLEYS_NOISE_SCALE, PEAKS_AND_VALLEYS_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
+			pvNoiseValue = 1.f - fabsf( 3.f * fabsf( pvNoiseValue ) - 2.f );
+
+			pvHeightOffsetMap[ indexXY ] = pvHeightCurve.Evaluate( pvNoiseValue );
+			pvSquashMap[ indexXY ] = pvSquashCurve.Evaluate( pvNoiseValue );
 		}
 	}
 
@@ -342,23 +348,35 @@ void Chunk::GenerateBlocks()
 				int index = LocalCoordsToIndex( localCoords );
 				BlockType type = BlockType::AIR;
 				Block& currentBlock = m_blocks[ index ];
-
 				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
+
+				// Continentalness
 				float continentHeightOffset = continentHeightOffsetMap[ indexXY ];
 				float continentSquash = continentSquashMap[ indexXY ];
 
-				float baseTerrainHeight = DEFAULT_TERRAIN_HEIGHT + ( continentHeightOffset * ( CHUNK_SIZE_Z * 0.5f ) );
-				if( fabsf( baseTerrainHeight ) < 0.000001 )
-				{
-					baseTerrainHeight = DEFAULT_TERRAIN_HEIGHT;
-				}
-				float terrainOffset = ( globalCoords.z - baseTerrainHeight ) / DEFAULT_TERRAIN_HEIGHT;
+				float continentalTerrainHeight = CONTINENT_DEFAULT_TERRAIN_HEIGHT + ( continentHeightOffset * ( CHUNK_SIZE_Z * 0.5f ) );
+				float coninentalTerrainOffset = ( globalCoords.z - continentalTerrainHeight ) / CONTINENT_DEFAULT_TERRAIN_HEIGHT;
 				float densityValue = Compute3dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f, globalCoords.z + 0.5f, 
 										DENSITY_NOISE_SCALE, DENSITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED ) 
-										+ ( DENSITY_BIAS * ( globalCoords.z - DEFAULT_TERRAIN_HEIGHT ) );
+										+ ( DENSITY_BIAS * ( globalCoords.z - CONTINENT_DEFAULT_TERRAIN_HEIGHT ) );
 
-				densityValue += continentHeightOffset;
-				densityValue -= continentSquash * terrainOffset;
+				// Erosion
+				float erosionHeightOffset = erosionHeightOffsetMap[ indexXY ];
+				float erosionSquash = erosionSquashMap[ indexXY ];
+
+				float erosionTerrainHeight = EROSION_DEFAULT_TERRAIN_HEIGHT + ( erosionHeightOffset * ( CHUNK_SIZE_Z * 0.5f ) );
+				float erosionTerrainOffset = ( globalCoords.z - erosionTerrainHeight ) / EROSION_DEFAULT_TERRAIN_HEIGHT;
+
+				// Peaks and Valleys
+				float pvHeightOffset = pvHeightOffsetMap[ indexXY ];
+				float pvSquash = pvSquashMap[ indexXY ];
+
+				float pvTerrainHeight = PEAKS_AND_VALLEYS_DEFAULT_TERRAIN_HEIGHT + ( pvHeightOffset * ( CHUNK_SIZE_Z * 0.5f ) );
+				float pvTerrainOffset = ( globalCoords.z - pvTerrainHeight ) / PEAKS_AND_VALLEYS_DEFAULT_TERRAIN_HEIGHT;
+
+				// Final Density
+				densityValue += continentHeightOffset + erosionHeightOffset + pvHeightOffset;
+				densityValue -= ( continentSquash * coninentalTerrainOffset ) + ( erosionSquash * erosionTerrainOffset ) + ( pvSquash * pvTerrainOffset );
 				densityValue = RangeMap( densityValue, -1.f, 1.f, 1.f, -1.f );
 
 				if( densityValue > 0.f )
@@ -561,10 +579,6 @@ PiecewiseCurve1D Chunk::CreateContinentalHeightCurve()
 {
 	std::vector<SubCurve> subCurves;
 
-	/*LinearCurve1D* curve1 = new LinearCurve1D( -1.f, 1.f );
-	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
-	subCurves.push_back( subCurve1 );*/
-
 	LinearCurve1D* curve1 = new LinearCurve1D( -1.f, -0.85f );
 	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
 	subCurves.push_back( subCurve1 );
@@ -661,15 +675,15 @@ PiecewiseCurve1D Chunk::CreateErosionHeightCurve()
 	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
 	subCurves.push_back( subCurve1 );
 
-	LinearCurve1D* curve2 = new LinearCurve1D( 0.f, -0.05f );
+	LinearCurve1D* curve2 = new LinearCurve1D( 0.f, -0.2f );
 	SubCurve subCurve2 = SubCurve( -0.05f, curve2 );
 	subCurves.push_back( subCurve2 );
 
-	LinearCurve1D* curve3 = new LinearCurve1D( -0.05f, -0.05f );
+	LinearCurve1D* curve3 = new LinearCurve1D( -0.2f, -0.2f );
 	SubCurve subCurve3 = SubCurve( 0.05f, curve3 );
 	subCurves.push_back( subCurve3 );
 
-	LinearCurve1D* curve4 = new LinearCurve1D( -0.05f, 0.f );
+	LinearCurve1D* curve4 = new LinearCurve1D( -0.2f, 0.f );
 	SubCurve subCurve4 = SubCurve( 0.35f, curve4 );
 	subCurves.push_back( subCurve4 );
 
@@ -689,15 +703,15 @@ PiecewiseCurve1D Chunk::CreateErosionSquashCurve()
 	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
 	subCurves.push_back( subCurve1 );
 
-	LinearCurve1D* curve2 = new LinearCurve1D( 0.f, 0.2f );
+	LinearCurve1D* curve2 = new LinearCurve1D( 0.f, 0.3f );
 	SubCurve subCurve2 = SubCurve( -0.05f, curve2 );
 	subCurves.push_back( subCurve2 );
 
-	LinearCurve1D* curve3 = new LinearCurve1D( 0.2f, 0.2f );
+	LinearCurve1D* curve3 = new LinearCurve1D( 0.3f, 0.3f );
 	SubCurve subCurve3 = SubCurve( 0.05f, curve3 );
 	subCurves.push_back( subCurve3 );
 
-	LinearCurve1D* curve4 = new LinearCurve1D( 0.2f, 0.f );
+	LinearCurve1D* curve4 = new LinearCurve1D( 0.3f, 0.f );
 	SubCurve subCurve4 = SubCurve( 0.35f, curve4 );
 	subCurves.push_back( subCurve4 );
 
@@ -713,25 +727,33 @@ PiecewiseCurve1D Chunk::CreatePeaksAndValleysHeightCurve()
 {
 	std::vector<SubCurve> subCurves;
 
-	LinearCurve1D* curve1 = new LinearCurve1D( 0.f, 0.f );
+	LinearCurve1D* curve1 = new LinearCurve1D( -0.15f, -0.15f );
 	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
 	subCurves.push_back( subCurve1 );
 
-	LinearCurve1D* curve2 = new LinearCurve1D( 0.f, 0.15f );
-	SubCurve subCurve2 = SubCurve( 0.35f, curve2 );
+	LinearCurve1D* curve2 = new LinearCurve1D( -0.15f, 0.f );
+	SubCurve subCurve2 = SubCurve( -0.35f, curve2 );
 	subCurves.push_back( subCurve2 );
 
-	LinearCurve1D* curve3 = new LinearCurve1D( 0.15f, 0.2f );
-	SubCurve subCurve3 = SubCurve( 0.4f, curve3 );
+	LinearCurve1D* curve3 = new LinearCurve1D( 0.f, 0.f );
+	SubCurve subCurve3 = SubCurve( -0.4f, curve3 );
 	subCurves.push_back( subCurve3 );
 
-	LinearCurve1D* curve4 = new LinearCurve1D( 0.2f, 0.25f );
-	SubCurve subCurve4 = SubCurve( 0.6f, curve4 );
+	LinearCurve1D* curve4 = new LinearCurve1D( 0.f, 0.15f );
+	SubCurve subCurve4 = SubCurve( 0.35f, curve4 );
 	subCurves.push_back( subCurve4 );
 
-	LinearCurve1D* curve5 = new LinearCurve1D( 0.25f, 0.3f );
-	SubCurve subCurve5 = SubCurve( 0.8f, curve5 );
+	LinearCurve1D* curve5 = new LinearCurve1D( 0.15f, 0.2f );
+	SubCurve subCurve5 = SubCurve( 0.4f, curve5 );
 	subCurves.push_back( subCurve5 );
+
+	LinearCurve1D* curve6 = new LinearCurve1D( 0.2f, 0.25f );
+	SubCurve subCurve6 = SubCurve( 0.6f, curve6 );
+	subCurves.push_back( subCurve6 );
+
+	LinearCurve1D* curve7 = new LinearCurve1D( 0.25f, 0.3f );
+	SubCurve subCurve7 = SubCurve( 0.8f, curve7 );
+	subCurves.push_back( subCurve7 );
 
 	return subCurves;
 }
