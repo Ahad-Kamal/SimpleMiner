@@ -313,6 +313,7 @@ void World::DeactivateChunk( Chunk* chunkToDeactivate )
 		{
 			chunkToDeactivate->SaveChunk();
 			delete chunkToDeactivate;
+			chunkToDeactivate = nullptr;
 		}
 		else
 		{
@@ -320,6 +321,7 @@ void World::DeactivateChunk( Chunk* chunkToDeactivate )
 			{
 				chunkToDeactivate->SaveChunk();
 				delete chunkToDeactivate;
+				chunkToDeactivate = nullptr;
 			}
 		}
 	}

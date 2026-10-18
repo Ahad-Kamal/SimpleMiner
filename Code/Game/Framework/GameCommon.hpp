@@ -89,12 +89,12 @@ constexpr float RIVER_DEPTH = 8.0f;
 constexpr float TERRAIN_NOISE_SCALE = 200.0f;
 constexpr unsigned int TERRAIN_NOISE_OCTAVES = 5u;
 
-constexpr float HUMIDITY_NOISE_SCALE = 800.0f;
-constexpr unsigned int HUMIDITY_NOISE_OCTAVES = 4u;
+//constexpr float HUMIDITY_NOISE_SCALE = 800.0f;
+//constexpr unsigned int HUMIDITY_NOISE_OCTAVES = 4u;
 
 constexpr float TEMPERATURE_RAW_NOISE_SCALE = 0.0075f;
-constexpr float TEMPERATURE_NOISE_SCALE = 400.0f;
-constexpr unsigned int TEMPERATURE_NOISE_OCTAVES = 4u;
+//constexpr float TEMPERATURE_NOISE_SCALE = 400.0f;
+//constexpr unsigned int TEMPERATURE_NOISE_OCTAVES = 4u;
 
 constexpr float HILLINESS_NOISE_SCALE = 250.0f;
 constexpr unsigned int HILLINESS_NOISE_OCTAVES = 4u;
@@ -147,6 +147,12 @@ constexpr float PEAKS_AND_VALLEYS_NOISE_SCALE = 256.f;
 constexpr int PEAKS_AND_VALLEYS_NOISE_OCTAVES = 4;
 constexpr int PEAKS_AND_VALLEYS_DEFAULT_TERRAIN_HEIGHT = CHUNK_SIZE_Z / 8;
 constexpr float PEAKS_AND_VALLEYS_SQUASHING = 1.f / CHUNK_SIZE_Z;
+
+constexpr float TEMPERATURE_NOISE_SCALE = 256.f;
+constexpr unsigned int TEMPERATURE_NOISE_OCTAVES = 2u;
+
+constexpr float HUMIDITY_NOISE_SCALE = 256.f;
+constexpr unsigned int HUMIDITY_NOISE_OCTAVES = 3u;
 
 constexpr float COAL_CHANCE = 0.05f;
 constexpr float IRON_CHANCE = 0.02f;

@@ -307,6 +307,11 @@ void Chunk::GenerateBlocks()
 	float pvSquashMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
 	PiecewiseCurve1D pvSquashCurve = CreatePeaksAndValleysSquashCurve();
 
+	int dirtDepthMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	float humidityMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+	float temperatureMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
+
+	// Noise pass
 	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
 	{
 		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
@@ -315,6 +320,7 @@ void Chunk::GenerateBlocks()
 			IntVec2 globalCoords = GetGlobalCoords( m_coords, localCoords );
 			int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
 
+			// Continentalness
 			float continentNoiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ), 
 										CONTINENT_NOISE_SCALE, CONTINENT_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
 
@@ -324,18 +330,26 @@ void Chunk::GenerateBlocks()
 			float erosionNoiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ),
 										EROSION_NOISE_SCALE, EROSION_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
 
+			// Erosion
 			erosionHeightOffsetMap[ indexXY ] = erosionHeightCurve.Evaluate( erosionNoiseValue );
 			erosionSquashMap[ indexXY ] = erosionSquashCurve.Evaluate( erosionNoiseValue );
 
+			// Peaks and Valleys
 			float pvNoiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ),
 				PEAKS_AND_VALLEYS_NOISE_SCALE, PEAKS_AND_VALLEYS_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
 			pvNoiseValue = 1.f - fabsf( 3.f * fabsf( pvNoiseValue ) - 2.f );
 
 			pvHeightOffsetMap[ indexXY ] = pvHeightCurve.Evaluate( pvNoiseValue );
 			pvSquashMap[ indexXY ] = pvSquashCurve.Evaluate( pvNoiseValue );
+
+			// Subsurface
+			float dirtDepthPct = Get2dNoiseZeroToOne( globalCoords.x, globalCoords.y, GAME_SEED );
+			float dirtDepth = MIN_DIRT_OFFSET_Z + std::round( dirtDepthPct * ( MAX_DIRT_OFFSET_Z - MIN_DIRT_OFFSET_Z ) );
+			dirtDepthMap[ indexXY ] = static_cast<int>( dirtDepth );
 		}
 	}
 
+	// Terrain pass
 	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
 	{
 		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
@@ -386,6 +400,84 @@ void Chunk::GenerateBlocks()
 				else if( globalCoords.z <= SEA_LEVEL )
 				{
 					type = BlockType::WATER;
+				}
+
+				currentBlock.m_type = type;
+			}
+		}
+	}
+
+	// Biome pass
+	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
+	{
+		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+		{
+			for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+			{
+				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
+				Vec3 globalCoords = Vec3( GetGlobalCoords( m_coords, localCoords ) );
+
+				int index = LocalCoordsToIndex( localCoords );
+				Block& currentBlock = m_blocks[ index ];
+				BlockType type = currentBlock.m_type;
+				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
+
+				// Subsurface Replacement
+				// Dirt
+				if( type != BlockType::AIR && type != BlockType::WATER && type != BlockType::ICE )
+				{
+					BlockIterator currBlockIter = BlockIterator( this, index );
+					BlockIterator northNeighbor = currBlockIter.GetAboveNeighbor();
+					int northIndex = northNeighbor.m_blockIndex;
+					if( northIndex != -1 && m_blocks[ northIndex ].m_type == BlockType::AIR )
+					{
+						BlockIterator blockIter = currBlockIter;
+						int dirtDepth = dirtDepthMap[ indexXY ];
+						for( int i = 0; i < dirtDepth; i++ )
+						{
+							BlockIterator southNeighbor = blockIter.GetBelowNeighbor();
+							int southIndex = southNeighbor.m_blockIndex;
+							if( southIndex != -1 && m_blocks[ southIndex ].m_type != BlockType::AIR )
+							{
+								m_blocks[ southIndex ].m_type = BlockType::DIRT;
+							}
+							blockIter = southNeighbor;
+						}
+					}
+				}
+
+				// Ore
+				if( globalCoords.z == OBSIDIAN_Z )
+				{
+					type = BlockType::OBSIDIAN;
+				}
+				else if( globalCoords.z == LAVA_Z )
+				{
+					type = BlockType::LAVA;
+				}
+				else if( type == BlockType::STONE )
+				{
+					float oreNoise = Get3dNoiseZeroToOne( static_cast<int>( globalCoords.x ), static_cast<int>( globalCoords.y ), static_cast<int>( globalCoords.z ) );
+					if( oreNoise < DIAMOND_CHANCE )
+					{
+						type = BlockType::DIAMOND;
+					}
+					else if( oreNoise < GOLD_CHANCE )
+					{
+						type = BlockType::GOLD;
+					}
+					else if( oreNoise < IRON_CHANCE )
+					{
+						type = BlockType::IRON;
+					}
+					else if( oreNoise < COAL_CHANCE )
+					{
+						type = BlockType::COAL;
+					}
+					else
+					{
+						type = BlockType::STONE;
+					}
 				}
 
 				currentBlock.m_type = type;
