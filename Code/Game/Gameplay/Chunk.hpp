@@ -60,6 +60,10 @@ public:
 	void GenerateBlocks();
 	static PiecewiseCurve1D CreateContinentalHeightCurve();
 	static PiecewiseCurve1D CreateContinentalSquashCurve();
+	static PiecewiseCurve1D CreateErosionHeightCurve();
+	static PiecewiseCurve1D CreateErosionSquashCurve();
+	static PiecewiseCurve1D CreatePeaksAndValleysHeightCurve();
+	static PiecewiseCurve1D CreatePeaksAndValleysSquashCurve();
 
 	void AddDebug();
 

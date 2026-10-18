@@ -90,7 +90,7 @@ World::World()
 	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	m_player = new Player( Vec3( -30.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	m_player = new Player( Vec3( -30.f, -50.f, 200.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 

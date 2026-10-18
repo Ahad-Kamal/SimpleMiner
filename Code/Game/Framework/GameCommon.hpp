@@ -127,7 +127,7 @@ constexpr unsigned int GAME_SEED = 1u;
 
 constexpr float DEFAULT_OCTAVE_PERSISTANCE = 0.5f;
 constexpr float DEFAULT_NOISE_OCTAVE_SCALE = 2.0f;
-constexpr float DEFAULT_TERRAIN_HEIGHT = 76.f;
+constexpr float DEFAULT_TERRAIN_HEIGHT = 64.f;
 constexpr int SEA_LEVEL = 63;
 
 constexpr float DENSITY_NOISE_SCALE = 64.f;
