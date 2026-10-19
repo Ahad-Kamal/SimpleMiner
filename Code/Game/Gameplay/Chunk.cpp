@@ -418,6 +418,7 @@ void Chunk::GenerateBlocks()
 	}
 
 	// Biome pass
+	BiomeType biomeMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
 	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
 	{
 		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
@@ -433,7 +434,7 @@ void Chunk::GenerateBlocks()
 				BlockType type = currentBlock.m_type;
 				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
 				bool isSurface = false;
-				BiomeType biome;
+				BiomeType biome = BiomeType::INVALID;
 
 				if( type != BlockType::AIR )
 				{
@@ -458,6 +459,7 @@ void Chunk::GenerateBlocks()
 					float humdity = humidityMap[ indexXY ];
 
 					biome = GetBiomeType( continentalness, erosion, peaksValleys, temperature, humdity );
+					biomeMap[ indexXY ] = biome;
 
 					isDirt = ReplaceBlockType( currentBlock, biome, indexZ, temperature, index );
 					type = currentBlock.m_type;
@@ -543,6 +545,41 @@ void Chunk::GenerateBlocks()
 		}
 	}
 
+	// Tree Pass
+	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+	{
+		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+		{
+			IntVec2 localCoords = IntVec2( indexX, indexY );
+			Vec2 globalCoords = Vec2( GetGlobalCoords( m_coords, localCoords ) );
+			int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
+			BiomeType biome = biomeMap[ indexXY ];
+
+			BlockIterator blockIter = BlockIterator( this, indexXY );
+			BlockType type = m_blocks[ blockIter.m_blockIndex ].m_type;
+			while( type != BlockType::AIR )
+			{
+				blockIter = blockIter.GetAboveNeighbor();
+
+				if( blockIter.m_blockIndex <= -1 )
+				{
+					break;
+				}
+				type = m_blocks[ blockIter.m_blockIndex ].m_type;
+			}
+			blockIter = blockIter.GetBelowNeighbor();
+			
+			if( blockIter.m_blockIndex <= -1 )
+			{
+				continue;
+			}
+
+			int surfaceIndex = blockIter.m_blockIndex;
+			AddTreeIfAble( globalCoords, biome, surfaceIndex );
+		}
+	}
+
+	// Old generation
 	{
 		/*
 		// Derive deterministic seeds for each noise channel
@@ -721,6 +758,185 @@ void Chunk::GenerateBlocks()
 			}
 		}
 		*/
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::AddTreeIfAble( Vec2 globalCoords, BiomeType biome, int index )
+{	
+	BlockType type = m_blocks[ index ].m_type;
+	if( type == BlockType::WATER || type == BlockType::ICE )
+	{
+		return;
+	}
+
+	float myNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f );
+	std::vector<float> neighborNoise;
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float northNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f + i, globalCoords.y + 0.5f );
+		neighborNoise.push_back( northNoise );
+	}
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float northEastNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f + i, globalCoords.y + 0.5f + i );
+		neighborNoise.push_back( northEastNoise );
+	}
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float eastNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f + i );
+		neighborNoise.push_back( eastNoise );
+	}
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float southEastNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f - i, globalCoords.y + 0.5f + i );
+		neighborNoise.push_back( southEastNoise );
+	}
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float southNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f - i, globalCoords.y + 0.5f );
+		neighborNoise.push_back( southNoise );
+	}
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float southWestNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f - i, globalCoords.y + 0.5f - i );
+		neighborNoise.push_back( southWestNoise );
+	}
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float westNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f, globalCoords.y + 0.5f - i );
+		neighborNoise.push_back( westNoise );
+	}
+
+	for( int i = 0; i < 4; i++ )
+	{
+		float northWestNoise = Compute2dPerlinNoise( globalCoords.x + 0.5f + i, globalCoords.y + 0.5f - i );
+		neighborNoise.push_back( northWestNoise );
+	}
+
+	for( unsigned int i = 0; i < neighborNoise.size(); i++ )
+	{
+		if( myNoise < neighborNoise[ i ] )
+		{
+			return;
+		}
+	}	
+
+	BlockType trunk;
+	BlockType leaves;
+	float randNum;
+	switch( biome )
+	{
+		case BiomeType::DESERT:
+			trunk = BlockType::CACTUS_LOG;
+			leaves = BlockType::CACTUS_LOG;
+			break;
+
+		case BiomeType::SAVANNA:
+			randNum = g_rng->RollRandomFloatZeroToOne();
+			if( randNum > 0.5f )
+			{
+				trunk = BlockType::ACACIA_LOG;
+				leaves = BlockType::ACACIA_LEAVES;
+			}
+			else
+			{
+				trunk = BlockType::CACTUS_LOG;
+				leaves = BlockType::CACTUS_LOG;
+			}
+			break;
+
+		case BiomeType::FOREST:
+			 randNum = g_rng->RollRandomFloatZeroToOne();
+			if( randNum > 0.5f )
+			{
+				trunk = BlockType::OAK_LOG;
+				leaves = BlockType::OAK_LEAVES;
+			}
+			else
+			{
+				trunk = BlockType::BIRCH_LOG;
+				leaves = BlockType::BIRCH_LEAVES;
+			}
+			break;
+
+		case BiomeType::JUNGLE:
+			trunk = BlockType::JUNGLE_LOG;
+			leaves = BlockType::JUNGLE_LEAVES;
+			break;
+
+		case BiomeType::TAIGA:
+			trunk = BlockType::SPRUCE_LOG;
+			leaves = BlockType::SPRUCE_LEAVES;
+			break;
+
+		case BiomeType::SNOWY_TAIGA:
+			trunk = BlockType::SPRUCE_LOG;
+			leaves = BlockType::SPRUCE_LEAVES_SNOW;
+			break;
+
+		default:
+			return;
+	}
+
+	BlockIterator blockIter = BlockIterator( this, index );
+
+	for( int i = 0; i < 4; i++ )
+	{
+		blockIter = blockIter.GetAboveNeighbor();
+
+		if( i == 0 )
+		{
+			BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
+			BlockIterator eastNeighbor = blockIter.GetEastNeighbor();
+			BlockIterator westNeighbor = blockIter.GetWestNeighbor();
+			BlockIterator southNeighbor = blockIter.GetSouthNeighbor();
+
+			if( northNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ northNeighbor.m_blockIndex ].m_type;
+				if( IsTreeish( type ) )
+				{
+					return;
+				}
+			}
+			if( eastNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ eastNeighbor.m_blockIndex ].m_type;
+				if( IsTreeish( type ) )
+				{
+					return;
+				}
+			}
+			if( westNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ westNeighbor.m_blockIndex ].m_type;
+				if( IsTreeish( type ) )
+				{
+					return;
+				}
+			}
+			if( southNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ southNeighbor.m_blockIndex ].m_type;
+				if( IsTreeish( type ) )
+				{
+					return;
+				}
+			}
+		}
+
+		if( blockIter.m_blockIndex != -1 && m_blocks[ blockIter.m_blockIndex ].m_type == BlockType::AIR )
+		{
+			m_blocks[ blockIter.m_blockIndex ].m_type = trunk;
+		}
 	}
 }
 
@@ -1604,6 +1820,61 @@ bool Chunk::IsStoneish( BlockType type )
 		return true;
 	}
 	if( type == BlockType::DIAMOND )
+	{
+		return true;
+	}
+
+	return false;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Chunk::IsTreeish( BlockType type )
+{
+	if( type == BlockType::ACACIA_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::ACACIA_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::BIRCH_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::BIRCH_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::JUNGLE_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::JUNGLE_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::OAK_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::OAK_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::SPRUCE_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::SPRUCE_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::CACTUS_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::SPRUCE_LEAVES_SNOW )
 	{
 		return true;
 	}

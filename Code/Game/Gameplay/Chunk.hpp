@@ -59,6 +59,9 @@ public:
 
 	void GenerateBlocks();
 
+	// Chunk generation helper functions
+	void AddTreeIfAble( Vec2 globalCoords, BiomeType biome, int index );
+
 	static PiecewiseCurve1D CreateContinentalHeightCurve();
 	static PiecewiseCurve1D CreateContinentalSquashCurve();
 	static PiecewiseCurve1D CreateErosionHeightCurve();
@@ -81,6 +84,7 @@ public:
 	static BiomeType GetDeepOceanBiome( float temperature );
 
 	static bool IsStoneish( BlockType type );
+	static bool IsTreeish( BlockType type );
 	void AddDebug();
 
 public:

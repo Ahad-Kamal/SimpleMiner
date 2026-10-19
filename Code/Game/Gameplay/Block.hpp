@@ -49,6 +49,7 @@ enum class BlockType
 //-----------------------------------------------------------------------------------------------
 enum class BiomeType
 {
+	INVALID = -1,
 	OCEAN,
 	DEEP_OCEAN,
 	FROZEN_OCEAN,
