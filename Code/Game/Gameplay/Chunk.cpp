@@ -933,7 +933,7 @@ void Chunk::AddTreeIfAble( Vec2 globalCoords, BiomeType biome, int index )
 				}
 			}
 		}
-		else if( i == 2 || i == 3 )
+		else if( ( i == 2 || i == 3 ) && trunk != BlockType::CACTUS_LOG )
 		{
 			if( northNeighbor.m_blockIndex != -1 )
 			{
