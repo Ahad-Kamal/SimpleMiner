@@ -433,6 +433,7 @@ void Chunk::GenerateBlocks()
 				BlockType type = currentBlock.m_type;
 				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
 				bool isSurface = false;
+				BiomeType biome;
 
 				if( type != BlockType::AIR )
 				{
@@ -456,7 +457,7 @@ void Chunk::GenerateBlocks()
 					float temperature = temperatureMap[ indexXY ];
 					float humdity = humidityMap[ indexXY ];
 
-					BiomeType biome = GetBiomeType( continentalness, erosion, peaksValleys, temperature, humdity );
+					biome = GetBiomeType( continentalness, erosion, peaksValleys, temperature, humdity );
 
 					isDirt = ReplaceBlockType( currentBlock, biome, indexZ, temperature, index );
 					type = currentBlock.m_type;
@@ -468,6 +469,26 @@ void Chunk::GenerateBlocks()
 				{
 					BlockIterator blockIter = currBlockIter;
 					int dirtDepth = dirtDepthMap[ indexXY ];
+
+					if( biome == BiomeType::DESERT )
+					{
+						for( int i = 0; i < dirtDepth; i++ )
+						{
+							BlockIterator southNeighbor = blockIter.GetBelowNeighbor();
+							int southIndex = southNeighbor.m_blockIndex;
+							if( southIndex != -1 && m_blocks[ southIndex ].m_type != BlockType::AIR )
+							{
+								if( m_blocks[ southIndex ].m_type == BlockType::WATER )
+								{
+									break;
+								}
+
+								m_blocks[ southIndex ].m_type = BlockType::SAND;
+							}
+							blockIter = southNeighbor;
+						}
+					}
+					
 					for( int i = 0; i < dirtDepth; i++ )
 					{
 						BlockIterator southNeighbor = blockIter.GetBelowNeighbor();
@@ -483,37 +504,37 @@ void Chunk::GenerateBlocks()
 				else if( !isSurface )
 				{
 					if( globalCoords.z == OBSIDIAN_Z )
-				{
-					type = BlockType::OBSIDIAN;
-				}
+					{
+						type = BlockType::OBSIDIAN;
+					}
 					else if( globalCoords.z == LAVA_Z )
-				{
-					type = BlockType::LAVA;
-				}
-					else if( type == BlockType::STONE )
-				{
-					float oreNoise = Get3dNoiseZeroToOne( static_cast<int>( globalCoords.x ), static_cast<int>( globalCoords.y ), static_cast<int>( globalCoords.z ) );
-					if( oreNoise < DIAMOND_CHANCE )
 					{
-						type = BlockType::DIAMOND;
+						type = BlockType::LAVA;
 					}
-					else if( oreNoise < GOLD_CHANCE )
+					else if( type == BlockType::STONE && globalCoords.z < SEA_LEVEL )
 					{
-						type = BlockType::GOLD;
+						float oreNoise = Get3dNoiseZeroToOne( static_cast<int>( globalCoords.x ), static_cast<int>( globalCoords.y ), static_cast<int>( globalCoords.z ) );
+						if( oreNoise < DIAMOND_CHANCE )
+						{
+							type = BlockType::DIAMOND;
+						}
+						else if( oreNoise < GOLD_CHANCE )
+						{
+							type = BlockType::GOLD;
+						}
+						else if( oreNoise < IRON_CHANCE )
+						{
+							type = BlockType::IRON;
+						}
+						else if( oreNoise < COAL_CHANCE )
+						{
+							type = BlockType::COAL;
+						}
+						else
+						{
+							type = BlockType::STONE;
+						}
 					}
-					else if( oreNoise < IRON_CHANCE )
-					{
-						type = BlockType::IRON;
-					}
-					else if( oreNoise < COAL_CHANCE )
-					{
-						type = BlockType::COAL;
-					}
-					else
-					{
-						type = BlockType::STONE;
-					}
-				}
 
 					currentBlock.m_type = type;
 					continue;
@@ -1029,6 +1050,94 @@ bool Chunk::ReplaceBlockType( Block& block, BiomeType biome, int height, float t
 				}
 			}
 			else if( height == SEA_LEVEL )
+			{
+				type = BlockType::ICE;
+			}
+			break;
+
+		case BiomeType::BEACH:
+			type = BlockType::SAND;
+			break;
+
+		case BiomeType::SNOWY_BEACH:
+			type = BlockType::SNOW;
+			break;
+
+		case BiomeType::DESERT:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::SAND;
+			}
+			break;
+
+		case BiomeType::SAVANNA:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::GRASS_YELLOW;
+			}
+			break;
+
+		case BiomeType::PLAINS:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::GRASS_LIGHT;
+			}
+			break;
+
+		case BiomeType::SNOWY_PLAINS:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::SNOW;
+			}
+			else
+			{
+				type = BlockType::ICE;
+			}
+			break;
+
+		case BiomeType::FOREST:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::GRASS;
+			}
+			break;
+
+		case BiomeType::JUNGLE:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::GRASS_DARK;
+			}
+			break;
+
+		case BiomeType::TAIGA:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::GRASS_LIGHT;
+			}
+			break;
+
+		case BiomeType::SNOWY_TAIGA:
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::SNOW;
+			}
+			else
+			{
+				type = BlockType::ICE;
+			}
+			break;
+
+		case BiomeType::STONY_PEAKS:
+			isDirt = false;
+			break;
+
+		case BiomeType::SNOWY_PEAKS:
+			isDirt = false;
+			if( type != BlockType::WATER )
+			{
+				type = BlockType::SNOW;
+			}
+			else
 			{
 				type = BlockType::ICE;
 			}
