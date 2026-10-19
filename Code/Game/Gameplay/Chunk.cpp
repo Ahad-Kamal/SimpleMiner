@@ -69,6 +69,8 @@ Chunk::~Chunk()
 
 	delete m_debugIBO;
 	m_ibo = nullptr;
+
+	m_blocks.clear();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -892,13 +894,12 @@ void Chunk::AddTreeIfAble( Vec2 globalCoords, BiomeType biome, int index )
 	{
 		blockIter = blockIter.GetAboveNeighbor();
 
+		BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
+		BlockIterator eastNeighbor = blockIter.GetEastNeighbor();
+		BlockIterator westNeighbor = blockIter.GetWestNeighbor();
+		BlockIterator southNeighbor = blockIter.GetSouthNeighbor();
 		if( i == 0 )
 		{
-			BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
-			BlockIterator eastNeighbor = blockIter.GetEastNeighbor();
-			BlockIterator westNeighbor = blockIter.GetWestNeighbor();
-			BlockIterator southNeighbor = blockIter.GetSouthNeighbor();
-
 			if( northNeighbor.m_blockIndex != -1 )
 			{
 				type = m_blocks[ northNeighbor.m_blockIndex ].m_type;
@@ -932,10 +933,127 @@ void Chunk::AddTreeIfAble( Vec2 globalCoords, BiomeType biome, int index )
 				}
 			}
 		}
+		else if( i == 2 || i == 3 )
+		{
+			if( northNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ northNeighbor.m_blockIndex ].m_type;
+				if( !IsTreeish( type ) )
+				{
+					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
+					{
+						if( i == 2 )
+						{
+							m_blocks[ northNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+						}
+						else if( i == 3 )
+						{
+							m_blocks[ northNeighbor.m_blockIndex ].m_type = leaves;
+						}
+					}
+					else
+					{	
+						m_blocks[ northNeighbor.m_blockIndex ].m_type = leaves;
+					}
+				}
+			}
+			if( eastNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ eastNeighbor.m_blockIndex ].m_type;
+				if( !IsTreeish( type ) )
+				{
+					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
+					{
+						if( i == 2 )
+						{
+							m_blocks[ eastNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+						}
+						else if( i == 3 )
+						{
+							m_blocks[ eastNeighbor.m_blockIndex ].m_type = leaves;
+						}
+					}
+					else
+					{
+						m_blocks[ eastNeighbor.m_blockIndex ].m_type = leaves;
+					}
+				}
+			}
+			if( westNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ westNeighbor.m_blockIndex ].m_type;
+				if( !IsTreeish( type ) )
+				{
+					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
+					{
+						if( i == 2 )
+						{
+							m_blocks[ westNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+						}
+						else if( i == 3 )
+						{
+							m_blocks[ westNeighbor.m_blockIndex ].m_type = leaves;
+						}
+					}
+					else
+					{
+						m_blocks[ westNeighbor.m_blockIndex ].m_type = leaves;
+					}
+				}
+			}
+			if( southNeighbor.m_blockIndex != -1 )
+			{
+				type = m_blocks[ southNeighbor.m_blockIndex ].m_type;
+				if( !IsTreeish( type ) )
+				{
+					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
+					{
+						if( i == 2 )
+						{
+							m_blocks[ southNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+						}
+						else if( i == 3 )
+						{
+							m_blocks[ southNeighbor.m_blockIndex ].m_type = leaves;
+						}
+					}
+					else
+					{	
+						m_blocks[ southNeighbor.m_blockIndex ].m_type = leaves;
+					}
+				}
+			}
+		}
 
 		if( blockIter.m_blockIndex != -1 && m_blocks[ blockIter.m_blockIndex ].m_type == BlockType::AIR )
 		{
 			m_blocks[ blockIter.m_blockIndex ].m_type = trunk;
+		}
+
+		northNeighbor.m_chunk = nullptr;
+		eastNeighbor.m_chunk = nullptr;
+		westNeighbor.m_chunk = nullptr;
+		southNeighbor.m_chunk = nullptr;
+	}
+
+	if( trunk != BlockType::CACTUS_LOG )
+	{
+		for( int i = 0; i < 2; i++ )
+		{
+			blockIter = blockIter.GetAboveNeighbor();
+			if( blockIter.m_blockIndex != -1 && m_blocks[ blockIter.m_blockIndex ].m_type == BlockType::AIR )
+			{
+				if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
+				{
+					if( i == 0 )
+					{
+						m_blocks[ blockIter.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+						continue;
+					}
+				}
+
+				m_blocks[ blockIter.m_blockIndex ].m_type = leaves;
+			}
 		}
 	}
 }

@@ -19,6 +19,11 @@ Block* BlockIterator::GetBlock()
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetNorthNeighbor()
 {
+	if( m_blockIndex < 0 || m_blockIndex >= CHUNK_SIZE_X * CHUNK_SIZE_Y * CHUNK_SIZE_Z )
+	{
+		return BlockIterator();
+	}
+
 	int yCoord = IndexToLocalY( m_blockIndex );
 	if( yCoord != CHUNK_MAX_Y )
 	{
@@ -33,6 +38,11 @@ BlockIterator BlockIterator::GetNorthNeighbor()
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetSouthNeighbor()
 {
+	if( m_blockIndex < 0 || m_blockIndex >= CHUNK_SIZE_X * CHUNK_SIZE_Y * CHUNK_SIZE_Z )
+	{
+		return BlockIterator();
+	}
+
 	int yCoord = IndexToLocalY( m_blockIndex );
 	if( yCoord != 0 )
 	{
@@ -47,6 +57,11 @@ BlockIterator BlockIterator::GetSouthNeighbor()
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetEastNeighbor()
 {
+	if( m_blockIndex < 0 || m_blockIndex >= CHUNK_SIZE_X * CHUNK_SIZE_Y * CHUNK_SIZE_Z )
+	{
+		return BlockIterator();
+	}
+
 	int xCoord = IndexToLocalX( m_blockIndex );
 	if( xCoord != CHUNK_MAX_X )
 	{
@@ -60,6 +75,11 @@ BlockIterator BlockIterator::GetEastNeighbor()
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetWestNeighbor()
 {
+	if( m_blockIndex < 0 || m_blockIndex >= CHUNK_SIZE_X * CHUNK_SIZE_Y * CHUNK_SIZE_Z )
+	{
+		return BlockIterator();
+	}
+
 	int xCoord = IndexToLocalX( m_blockIndex );
 	if( xCoord != 0 )
 	{
@@ -73,6 +93,11 @@ BlockIterator BlockIterator::GetWestNeighbor()
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetAboveNeighbor()
 {
+	if( m_blockIndex < 0 || m_blockIndex >= CHUNK_SIZE_X * CHUNK_SIZE_Y * CHUNK_SIZE_Z )
+	{
+		return BlockIterator();
+	}
+
 	int zCoord = IndexToLocalZ( m_blockIndex );
 	if( zCoord < CHUNK_MAX_Z )
 	{
@@ -87,6 +112,11 @@ BlockIterator BlockIterator::GetAboveNeighbor()
 //-----------------------------------------------------------------------------------------------
 BlockIterator BlockIterator::GetBelowNeighbor()
 {
+	if( m_blockIndex < 0 || m_blockIndex >= CHUNK_SIZE_X * CHUNK_SIZE_Y * CHUNK_SIZE_Z )
+	{
+		return BlockIterator();
+	}
+
 	int zCoord = IndexToLocalZ( m_blockIndex );
 	if( zCoord > 0 )
 	{
