@@ -58,6 +58,7 @@ public:
 	void LoadChunk();
 
 	void GenerateBlocks();
+
 	static PiecewiseCurve1D CreateContinentalHeightCurve();
 	static PiecewiseCurve1D CreateContinentalSquashCurve();
 	static PiecewiseCurve1D CreateErosionHeightCurve();
@@ -65,6 +66,21 @@ public:
 	static PiecewiseCurve1D CreatePeaksAndValleysHeightCurve();
 	static PiecewiseCurve1D CreatePeaksAndValleysSquashCurve();
 
+	bool ReplaceBlockType( Block& block, BiomeType biome, int height, float temperature, int index );
+	static BiomeType GetBiomeType( float continentalness, float erosion, float peaksValleys, float temperature, float humidity );
+
+	static BiomeType GetCoastalBiome( float erosion, float peaksValleys, float temperature, float humidity );
+	static BiomeType GetNearInlandBiome( float erosion, float peaksValleys, float temperature, float humidity );
+	static BiomeType GetMidInlandBiome( float erosion, float peaksValleys, float temperature, float humidity );
+	static BiomeType GetFarInlandBiome( float erosion, float peaksValleys, float temperature, float humidity );
+
+	static BiomeType GetBeachBiome( float temperature );
+	static BiomeType GetBadlandBiome( float humdity );
+	static BiomeType GetMiddleBiome( float temperature, float humidity );
+	static BiomeType GetOceanBiome( float temperature );
+	static BiomeType GetDeepOceanBiome( float temperature );
+
+	static bool IsStoneish( BlockType type );
 	void AddDebug();
 
 public:

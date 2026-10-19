@@ -336,7 +336,7 @@ void Chunk::GenerateBlocks()
 
 			// Peaks and Valleys
 			float pvNoiseValue = Compute2dPerlinNoise( static_cast<float>( globalCoords.x + 0.5f ), static_cast<float>( globalCoords.y + 0.5f ),
-				PEAKS_AND_VALLEYS_NOISE_SCALE, PEAKS_AND_VALLEYS_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
+									PEAKS_AND_VALLEYS_NOISE_SCALE, PEAKS_AND_VALLEYS_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED );
 			pvNoiseValue = 1.f - fabsf( 3.f * fabsf( pvNoiseValue ) - 2.f );
 
 			pvHeightOffsetMap[ indexXY ] = pvHeightCurve.Evaluate( pvNoiseValue );
@@ -346,6 +346,16 @@ void Chunk::GenerateBlocks()
 			float dirtDepthPct = Get2dNoiseZeroToOne( globalCoords.x, globalCoords.y, GAME_SEED );
 			float dirtDepth = MIN_DIRT_OFFSET_Z + std::round( dirtDepthPct * ( MAX_DIRT_OFFSET_Z - MIN_DIRT_OFFSET_Z ) );
 			dirtDepthMap[ indexXY ] = static_cast<int>( dirtDepth );
+			
+			// Temperature
+			float temperature = Compute2dPerlinNoise( static_cast<float>( globalCoords.x ), static_cast<float>( globalCoords.y ),
+									TEMPERATURE_NOISE_SCALE, TEMPERATURE_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,	DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED + 1 );
+			temperatureMap[ indexXY ] = temperature;
+
+			// Humidity
+			float humidity = Compute2dPerlinNoise( static_cast<float>( globalCoords.x ), static_cast<float>( globalCoords.y ),
+									HUMIDITY_NOISE_SCALE, HUMIDITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE, DEFAULT_NOISE_OCTAVE_SCALE, true, GAME_SEED + 2 );
+			humidityMap[ indexXY ] = humidity;
 		}
 	}
 
@@ -419,43 +429,68 @@ void Chunk::GenerateBlocks()
 
 				int index = LocalCoordsToIndex( localCoords );
 				Block& currentBlock = m_blocks[ index ];
+				BlockIterator currBlockIter = BlockIterator( this, index );
 				BlockType type = currentBlock.m_type;
 				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
+				bool isSurface = false;
 
-				// Subsurface Replacement
-				// Dirt
-				if( type != BlockType::AIR && type != BlockType::WATER && type != BlockType::ICE )
+				if( type != BlockType::AIR )
 				{
-					BlockIterator currBlockIter = BlockIterator( this, index );
 					BlockIterator northNeighbor = currBlockIter.GetAboveNeighbor();
 					int northIndex = northNeighbor.m_blockIndex;
 					if( northIndex != -1 && m_blocks[ northIndex ].m_type == BlockType::AIR )
 					{
-						BlockIterator blockIter = currBlockIter;
-						int dirtDepth = dirtDepthMap[ indexXY ];
-						for( int i = 0; i < dirtDepth; i++ )
-						{
-							BlockIterator southNeighbor = blockIter.GetBelowNeighbor();
-							int southIndex = southNeighbor.m_blockIndex;
-							if( southIndex != -1 && m_blocks[ southIndex ].m_type != BlockType::AIR )
-							{
-								m_blocks[ southIndex ].m_type = BlockType::DIRT;
-							}
-							blockIter = southNeighbor;
-						}
+						isSurface = true;
 					}
 				}
 
+				// Surface Replacement
+				bool isDirt = true;
+
+				if( isSurface )
+				{
+					//---------------------------------------
+					float continentalness = RangeMap( continentHeightOffsetMap[ indexXY ], -1.f, 1.f, 1.f, -1.f );
+					float erosion = RangeMap( erosionHeightOffsetMap[ indexXY ], -1.f, 1.f, 1.f, -1.f );
+					float peaksValleys = RangeMap( pvHeightOffsetMap[ indexXY ], -1.f, 1.f, 1.f, -1.f );
+					float temperature = temperatureMap[ indexXY ];
+					float humdity = humidityMap[ indexXY ];
+
+					BiomeType biome = GetBiomeType( continentalness, erosion, peaksValleys, temperature, humdity );
+
+					isDirt = ReplaceBlockType( currentBlock, biome, indexZ, temperature, index );
+					type = currentBlock.m_type;
+				}
+
+				// Subsurface Replacement
+				// Dirt
+				if( isSurface && isDirt && type != BlockType::WATER && type != BlockType::ICE )
+				{
+					BlockIterator blockIter = currBlockIter;
+					int dirtDepth = dirtDepthMap[ indexXY ];
+					for( int i = 0; i < dirtDepth; i++ )
+					{
+						BlockIterator southNeighbor = blockIter.GetBelowNeighbor();
+						int southIndex = southNeighbor.m_blockIndex;
+						if( southIndex != -1 && m_blocks[ southIndex ].m_type != BlockType::AIR )
+						{
+							m_blocks[ southIndex ].m_type = BlockType::DIRT;
+						}
+						blockIter = southNeighbor;
+					}
+				}
 				// Ore
-				if( globalCoords.z == OBSIDIAN_Z )
+				else if( !isSurface )
+				{
+					if( globalCoords.z == OBSIDIAN_Z )
 				{
 					type = BlockType::OBSIDIAN;
 				}
-				else if( globalCoords.z == LAVA_Z )
+					else if( globalCoords.z == LAVA_Z )
 				{
 					type = BlockType::LAVA;
 				}
-				else if( type == BlockType::STONE )
+					else if( type == BlockType::STONE )
 				{
 					float oreNoise = Get3dNoiseZeroToOne( static_cast<int>( globalCoords.x ), static_cast<int>( globalCoords.y ), static_cast<int>( globalCoords.z ) );
 					if( oreNoise < DIAMOND_CHANCE )
@@ -480,7 +515,9 @@ void Chunk::GenerateBlocks()
 					}
 				}
 
-				currentBlock.m_type = type;
+					currentBlock.m_type = type;
+					continue;
+				}
 			}
 		}
 	}
@@ -763,11 +800,11 @@ PiecewiseCurve1D Chunk::CreateErosionHeightCurve()
 {
 	std::vector<SubCurve> subCurves;
 
-	LinearCurve1D* curve1 = new LinearCurve1D( 0.f, 0.f );
+	LinearCurve1D* curve1 = new LinearCurve1D( 0.2f, 0.2f );
 	SubCurve subCurve1 = SubCurve( -1.f, curve1 );
 	subCurves.push_back( subCurve1 );
 
-	LinearCurve1D* curve2 = new LinearCurve1D( 0.f, -0.2f );
+	LinearCurve1D* curve2 = new LinearCurve1D( 0.2f, -0.2f );
 	SubCurve subCurve2 = SubCurve( -0.05f, curve2 );
 	subCurves.push_back( subCurve2 );
 
@@ -775,11 +812,11 @@ PiecewiseCurve1D Chunk::CreateErosionHeightCurve()
 	SubCurve subCurve3 = SubCurve( 0.05f, curve3 );
 	subCurves.push_back( subCurve3 );
 
-	LinearCurve1D* curve4 = new LinearCurve1D( -0.2f, 0.f );
+	LinearCurve1D* curve4 = new LinearCurve1D( -0.2f, 0.2f );
 	SubCurve subCurve4 = SubCurve( 0.35f, curve4 );
 	subCurves.push_back( subCurve4 );
 
-	LinearCurve1D* curve5 = new LinearCurve1D( 0.f, 0.f );
+	LinearCurve1D* curve5 = new LinearCurve1D( 0.2f, 0.2f );
 	SubCurve subCurve5 = SubCurve( 0.45f, curve5 );
 	subCurves.push_back( subCurve5 );
 
@@ -876,6 +913,593 @@ PiecewiseCurve1D Chunk::CreatePeaksAndValleysSquashCurve()
 	subCurves.push_back( subCurve5 );
 
 	return subCurves;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Chunk::ReplaceBlockType( Block& block, BiomeType biome, int height, float temperature, int index )
+{
+	BlockType type = block.m_type;
+	bool isDirt = true;
+
+	switch( biome )
+	{
+		case BiomeType::OCEAN:
+			isDirt = false;
+			if( height > SEA_LEVEL )
+			{
+				type = BlockType::SAND;
+				BlockIterator blockIter = BlockIterator( this, index );
+				int currHeight = height;
+				while( currHeight > SEA_LEVEL )
+				{
+					currHeight--;
+					blockIter = blockIter.GetBelowNeighbor();
+					if( IsStoneish( m_blocks[ blockIter.m_blockIndex ].m_type ) )
+					{
+						m_blocks[ blockIter.m_blockIndex ].m_type = BlockType::SAND;
+					}
+					else
+					{
+						break;
+					}
+				}
+
+			}
+			else if( height == SEA_LEVEL )
+			{
+				type = BlockType::WATER;
+			}
+			else
+			{
+				type = BlockType::DIRT;
+			}
+			break;
+
+		case BiomeType::DEEP_OCEAN:
+			isDirt = false;
+			if( height > SEA_LEVEL )
+			{
+				if( temperature < TEMPERATURE_LEVEL_2 )
+				{
+					type = BlockType::SNOW;
+					BlockIterator blockIter = BlockIterator( this, index );
+					int currHeight = height;
+					while( currHeight > SEA_LEVEL )
+					{
+						currHeight--;
+						blockIter = blockIter.GetBelowNeighbor();
+						if( IsStoneish( m_blocks[ blockIter.m_blockIndex ].m_type ) )
+						{
+							m_blocks[ blockIter.m_blockIndex ].m_type = BlockType::SNOW;
+						}
+						else
+						{
+							break;
+						}
+					}
+				}
+				else
+				{
+					type = BlockType::SAND;
+					BlockIterator blockIter = BlockIterator( this, index );
+					int currHeight = height;
+					while( currHeight > SEA_LEVEL )
+					{
+						currHeight--;
+						blockIter = blockIter.GetBelowNeighbor();
+						if( IsStoneish( m_blocks[ blockIter.m_blockIndex ].m_type ) )
+						{
+							m_blocks[ blockIter.m_blockIndex ].m_type = BlockType::SAND;
+						}
+						else
+						{
+							break;
+						}
+					}
+				}
+			}
+			else if( height == SEA_LEVEL )
+			{
+				if( temperature < TEMPERATURE_LEVEL_2 )
+				{
+					type = BlockType::ICE;
+				}
+			}
+			break;
+
+		case BiomeType::FROZEN_OCEAN:
+			isDirt = false;
+			if( height > SEA_LEVEL )
+			{
+				type = BlockType::SNOW;
+				BlockIterator blockIter = BlockIterator( this, index );
+				int currHeight = height;
+				while( currHeight > SEA_LEVEL )
+				{
+					currHeight--;
+					blockIter = blockIter.GetBelowNeighbor();
+					if( IsStoneish( m_blocks[ blockIter.m_blockIndex ].m_type ) )
+					{
+						m_blocks[ blockIter.m_blockIndex ].m_type = BlockType::SNOW;
+					}
+					else
+					{
+						break;
+					}
+				}
+			}
+			else if( height == SEA_LEVEL )
+			{
+				type = BlockType::ICE;
+			}
+			break;
+	}
+
+	block.m_type = type;
+	return isDirt;
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetBiomeType( float continentalness, float erosion, float peaksValleys, float temperature, float humidity )
+{
+	InlandType inlandType;
+	if( continentalness < CONTINENT_LEVEL_0 )
+	{
+		inlandType = InlandType::DEEP_OCEAN;
+	}
+	else if( continentalness >= CONTINENT_LEVEL_0 && continentalness < CONTINENT_LEVEL_1 )
+	{
+		inlandType = InlandType::OCEAN;
+	}
+	else if( continentalness >= CONTINENT_LEVEL_1 && continentalness < CONTINENT_LEVEL_2 )
+	{
+		inlandType = InlandType::COAST;
+	}
+	else if( continentalness >= CONTINENT_LEVEL_2 && continentalness < CONTINENT_LEVEL_3 )
+	{
+		inlandType = InlandType::NEAR_INLAND;
+	}
+	else if( continentalness >= CONTINENT_LEVEL_3 && continentalness < CONTINENT_LEVEL_4 )
+	{
+		inlandType = InlandType::MID_INLAND;
+	}
+	else
+	{
+		inlandType = InlandType::FAR_INLAND;
+	}
+
+	switch( inlandType )
+	{
+		case InlandType::DEEP_OCEAN:
+			return GetDeepOceanBiome( temperature );
+			break;
+
+		case InlandType::OCEAN:
+			return GetOceanBiome( temperature );
+			break;
+
+		case InlandType::COAST:
+			return GetCoastalBiome( erosion, peaksValleys, temperature, humidity );
+			break;
+
+		case InlandType::NEAR_INLAND:
+			return GetNearInlandBiome( erosion, peaksValleys, temperature, humidity );
+			break;
+
+		case InlandType::MID_INLAND:
+			return GetMidInlandBiome( erosion, peaksValleys, temperature, humidity );
+			break;
+
+		case InlandType::FAR_INLAND:
+			return GetFarInlandBiome( erosion, peaksValleys, temperature, humidity );
+			break;
+	}
+
+	ERROR_AND_DIE( "Error: Somehow a biome wasn't selected" );
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetCoastalBiome( float erosion, float peaksValleys, float temperature, float humidity )
+{
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_1 )
+	{
+		return GetBeachBiome( temperature );
+	}
+
+	if( peaksValleys >= PEAKS_AND_VALLEYS_LEVEL_1 && peaksValleys < PEAKS_AND_VALLEYS_LEVEL_2 )
+	{
+		if( erosion < EROSION_LEVEL_2 || erosion >= EROSION_LEVEL_4 )
+		{
+			return GetBeachBiome( temperature );
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys >= PEAKS_AND_VALLEYS_LEVEL_2 && peaksValleys < PEAKS_AND_VALLEYS_LEVEL_3 )
+	{
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( erosion < EROSION_LEVEL_0 )
+	{
+		if( temperature <= TEMPERATURE_LEVEL_2 )
+		{
+			return BiomeType::SNOWY_PEAKS;
+		}
+		
+		return BiomeType::STONY_PEAKS;
+	}
+
+	if( erosion < EROSION_LEVEL_1 )
+	{
+		if( temperature > TEMPERATURE_LEVEL_3 )
+		{
+			return GetBadlandBiome( humidity );
+		}		
+	}
+
+	return GetMiddleBiome( temperature, humidity );
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetNearInlandBiome( float erosion, float peaksValleys, float temperature, float humidity )
+{
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_1 )
+	{
+		if( temperature >= TEMPERATURE_LEVEL_3 )
+		{
+			return GetBadlandBiome( humidity );
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_2 )
+	{
+		if( erosion < EROSION_LEVEL_1 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_3 )
+	{
+		if( erosion >= EROSION_LEVEL_0 && erosion < EROSION_LEVEL_1 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( erosion < EROSION_LEVEL_0 )
+	{
+		if( temperature <= TEMPERATURE_LEVEL_2 )
+		{
+			return BiomeType::SNOWY_PEAKS;
+		}
+
+		return BiomeType::STONY_PEAKS;
+	}
+
+	if( erosion < EROSION_LEVEL_1 )
+	{
+		if( temperature > TEMPERATURE_LEVEL_3 )
+		{
+			return GetBadlandBiome( humidity );
+		}
+	}
+
+	return GetMiddleBiome( temperature, humidity );
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetMidInlandBiome( float erosion, float peaksValleys, float temperature, float humidity )
+{
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_0 )
+	{
+		if( temperature >= TEMPERATURE_LEVEL_3 )
+		{
+			return GetBadlandBiome( humidity );
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_1 )
+	{
+		if( erosion < EROSION_LEVEL_3 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_2 )
+	{
+		if( erosion < EROSION_LEVEL_4 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_3 )
+	{
+		if( erosion < EROSION_LEVEL_0 )
+		{
+			if( temperature < TEMPERATURE_LEVEL_2 )
+			{
+				return BiomeType::SNOWY_PEAKS;
+			}
+
+			return BiomeType::STONY_PEAKS;
+		}
+
+		if( erosion > EROSION_LEVEL_2 && erosion < EROSION_LEVEL_3 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( erosion < EROSION_LEVEL_1 )
+	{
+		if( temperature < TEMPERATURE_LEVEL_2 )
+		{
+			return BiomeType::SNOWY_PEAKS;
+		}
+
+		return BiomeType::STONY_PEAKS;
+	}
+
+	if( erosion >= EROSION_LEVEL_3 && erosion < EROSION_LEVEL_4 )
+	{
+		if( temperature >= TEMPERATURE_LEVEL_3 )
+		{
+			return GetBadlandBiome( humidity );
+		}
+	}
+
+	return GetMiddleBiome( temperature, humidity );
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetFarInlandBiome( float erosion, float peaksValleys, float temperature, float humidity )
+{
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_0 )
+	{
+		if( temperature >= TEMPERATURE_LEVEL_3 )
+		{
+			return GetBadlandBiome( humidity );
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_1 )
+	{
+		if( erosion < EROSION_LEVEL_3 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_2 )
+	{
+		if( erosion < EROSION_LEVEL_1 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		if( erosion >= EROSION_LEVEL_3 && erosion < EROSION_LEVEL_4 )
+		{
+			if( temperature >= TEMPERATURE_LEVEL_3 )
+			{
+				return GetBadlandBiome( humidity );
+			}
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( peaksValleys < PEAKS_AND_VALLEYS_LEVEL_3 )
+	{
+		if( erosion < EROSION_LEVEL_0 )
+		{
+			if( temperature < TEMPERATURE_LEVEL_2 )
+			{
+				return BiomeType::SNOWY_PEAKS;
+			}
+
+			return BiomeType::STONY_PEAKS;
+		}
+
+		return GetMiddleBiome( temperature, humidity );
+	}
+
+	if( erosion < EROSION_LEVEL_1 )
+	{
+		if( temperature < TEMPERATURE_LEVEL_2 )
+		{
+			return BiomeType::SNOWY_PEAKS;
+		}
+
+		return BiomeType::STONY_PEAKS;
+	}
+
+	return GetMiddleBiome( temperature, humidity );
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetBeachBiome( float temperature )
+{
+	if( temperature < TEMPERATURE_LEVEL_0 )
+	{
+		return BiomeType::SNOWY_BEACH;
+	}
+
+	if( temperature >= TEMPERATURE_LEVEL_0 && temperature < TEMPERATURE_LEVEL_3 )
+	{
+		return BiomeType::BEACH;
+	}
+
+	return BiomeType::DESERT;
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetBadlandBiome( float humdity )
+{
+	if( humdity < HUMIDITY_LEVEL_2 )
+	{
+		return BiomeType::DESERT;
+	}
+	
+	return BiomeType::SAVANNA;
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetMiddleBiome( float temperature, float humidity )
+{
+	if( temperature < TEMPERATURE_LEVEL_0 )
+	{
+		if( humidity < HUMIDITY_LEVEL_1 )
+		{
+			return BiomeType::SNOWY_PLAINS;
+		}
+
+		if( humidity < HUMIDITY_LEVEL_3 )
+		{
+			return BiomeType::SNOWY_TAIGA;
+		}
+
+		return BiomeType::TAIGA;
+	}
+
+	if( temperature < TEMPERATURE_LEVEL_1 )
+	{
+		if( humidity < HUMIDITY_LEVEL_1 )
+		{
+			return BiomeType::PLAINS;
+		}
+
+		if( humidity < HUMIDITY_LEVEL_2 )
+		{
+			return BiomeType::FOREST;
+		}
+
+		return BiomeType::TAIGA;
+	}
+
+	if( temperature < TEMPERATURE_LEVEL_2 )
+	{
+		if( humidity < HUMIDITY_LEVEL_1 )
+		{
+			return BiomeType::PLAINS;
+		}
+
+		if( humidity < HUMIDITY_LEVEL_3 )
+		{
+			return BiomeType::FOREST;
+		}
+
+		return BiomeType::JUNGLE;
+	}
+
+	if( temperature < TEMPERATURE_LEVEL_3 )
+	{
+		if( humidity < HUMIDITY_LEVEL_1 )
+		{
+			return BiomeType::SAVANNA;
+		}
+
+		if( humidity < HUMIDITY_LEVEL_2 )
+		{
+			return BiomeType::PLAINS;
+		}
+
+		return BiomeType::JUNGLE;
+	}
+
+	return BiomeType::DESERT;
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetOceanBiome( float temperature )
+{
+	if( temperature < TEMPERATURE_LEVEL_0 )
+	{
+		return BiomeType::FROZEN_OCEAN;
+	}
+
+	return BiomeType::OCEAN;
+}
+
+//-----------------------------------------------------------------------------------------------
+BiomeType Chunk::GetDeepOceanBiome( float temperature )
+{
+	if( temperature < TEMPERATURE_LEVEL_0 )
+	{
+		return BiomeType::FROZEN_OCEAN;
+	}
+
+	return BiomeType::DEEP_OCEAN;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Chunk::IsStoneish( BlockType type )
+{
+	if( type == BlockType::STONE )
+	{
+		return true;
+	}
+	if( type == BlockType::COAL )
+	{
+		return true;
+	}
+	if( type == BlockType::IRON )
+	{
+		return true;
+	}
+	if( type == BlockType::GOLD )
+	{
+		return true;
+	}
+	if( type == BlockType::DIAMOND )
+	{
+		return true;
+	}
+
+	return false;
 }
 
 //-----------------------------------------------------------------------------------------------

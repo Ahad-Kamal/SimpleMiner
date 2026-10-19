@@ -2,6 +2,7 @@
 #include "Engine/Audio/AudioSystem.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/IntVec3.hpp"
+#include "Engine/Math/FloatRange.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -160,6 +161,35 @@ constexpr float GOLD_CHANCE = 0.005f;
 constexpr float DIAMOND_CHANCE = 0.0001f;
 constexpr int OBSIDIAN_Z = 1;
 constexpr int LAVA_Z = 0;
+
+// Lookup Ranges
+constexpr float CONTINENT_LEVEL_0 = -0.455f;
+constexpr float CONTINENT_LEVEL_1 = -0.19f;
+constexpr float CONTINENT_LEVEL_2 = -0.11f;
+constexpr float CONTINENT_LEVEL_3 = 0.03f;
+constexpr float CONTINENT_LEVEL_4 = 0.3f;
+
+constexpr float EROSION_LEVEL_0 = -0.78f;
+constexpr float EROSION_LEVEL_1 = -0.375f;
+constexpr float EROSION_LEVEL_2 = -0.2225f;
+constexpr float EROSION_LEVEL_3 = 0.05f;
+constexpr float EROSION_LEVEL_4 = 0.45f;
+constexpr float EROSION_LEVEL_5 = 0.55f;
+
+constexpr float PEAKS_AND_VALLEYS_LEVEL_0 = -0.85f;
+constexpr float PEAKS_AND_VALLEYS_LEVEL_1 = -0.2f;
+constexpr float PEAKS_AND_VALLEYS_LEVEL_2 = 0.2f;
+constexpr float PEAKS_AND_VALLEYS_LEVEL_3 = 0.7f;
+
+constexpr float TEMPERATURE_LEVEL_0 = -0.45f;
+constexpr float TEMPERATURE_LEVEL_1 = -0.15f;
+constexpr float TEMPERATURE_LEVEL_2 = 0.2f;
+constexpr float TEMPERATURE_LEVEL_3 = 0.55f;
+
+constexpr float HUMIDITY_LEVEL_0 = -0.35f;
+constexpr float HUMIDITY_LEVEL_1 = -0.1f;
+constexpr float HUMIDITY_LEVEL_2 = 0.1f;
+constexpr float HUMIDITY_LEVEL_3 = 0.3f;
 
 //-----------------------------------------------------------------------------------------------
 extern SoundID audio_music;

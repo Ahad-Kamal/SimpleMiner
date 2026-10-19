@@ -47,6 +47,39 @@ enum class BlockType
 };
 
 //-----------------------------------------------------------------------------------------------
+enum class BiomeType
+{
+	OCEAN,
+	DEEP_OCEAN,
+	FROZEN_OCEAN,
+	BEACH,
+	SNOWY_BEACH,
+	DESERT,
+	SAVANNA,
+	PLAINS,
+	SNOWY_PLAINS,
+	FOREST,
+	JUNGLE,
+	TAIGA,
+	SNOWY_TAIGA,
+	STONY_PEAKS,
+	SNOWY_PEAKS,
+	NUM_BIOMES
+};
+
+//-----------------------------------------------------------------------------------------------
+enum class InlandType
+{
+	DEEP_OCEAN,
+	OCEAN,
+	COAST,
+	NEAR_INLAND,
+	MID_INLAND,
+	FAR_INLAND,
+	NUM_INLAND_TYPES
+};
+
+//-----------------------------------------------------------------------------------------------
 struct Block
 {
 public:
