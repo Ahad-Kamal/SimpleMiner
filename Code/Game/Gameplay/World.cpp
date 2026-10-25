@@ -230,7 +230,9 @@ void World::ActivateCompletedChunks()
 		{
 			m_activeChunks.erase( completedChunk->m_coords );
 			delete completedChunk;
+			completedChunk = nullptr;
 			delete completedJob;
+			completedJob = nullptr;
 			continue;
 		}
 		// Check if job was a generate or load job
@@ -238,6 +240,7 @@ void World::ActivateCompletedChunks()
 			completedChunk->m_state != ChunkState::ACTIVATING_LOAD_COMPLETE )
 		{
 			delete completedJob;
+			completedJob = nullptr;
 			continue;
 		}
 
@@ -287,6 +290,7 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 			chunkToDeactivate->SaveChunk();
 			m_activeChunks.erase( farthestCoord );
 			delete chunkToDeactivate;
+			chunkToDeactivate = nullptr;
 		}
 		else
 		{
@@ -297,10 +301,13 @@ void World::DeactivateChunk( IntVec2 chunkCoord )
 			}
 		}
 	}
-	else
+	else if( chunkToDeactivate->m_state == ChunkState::IDLE )
 	{
+		DeactivateChunk( chunkToDeactivate );
 		m_activeChunks.erase( farthestCoord );
 		delete chunkToDeactivate;
+		chunkToDeactivate = nullptr;
+
 	}
 }
 
