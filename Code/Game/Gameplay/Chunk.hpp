@@ -45,6 +45,8 @@ public:
 	void Update();
 	void Render() const;
 
+	void GetNeighbors();
+
 	void CreateBlocks();
 	void CreateBlock( IntVec3 const& globalCoord, BlockType type, int index );
 
@@ -91,6 +93,11 @@ public:
 	Blocks m_blocks;
 	IntVec2 m_coords;
 	AABB3 m_bounds;
+
+	Chunk* m_northNeighbor = nullptr;
+	Chunk* m_eastNeighbor = nullptr;
+	Chunk* m_southNeighbor = nullptr;
+	Chunk* m_westNeighbor = nullptr;
 
 private:
 	World* m_owner;

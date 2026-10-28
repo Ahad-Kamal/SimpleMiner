@@ -40,7 +40,7 @@ public:
 	{
 		m_chunk->m_state = ChunkState::ACTIVATING_GENERATING;
 		m_chunk->GenerateBlocks();
-		m_chunk->CreateBlocks();
+		//m_chunk->CreateBlocks();
 		m_chunk->m_state = ChunkState::ACTIVATING_GENERATE_COMPLETED;
 	}
 };
@@ -243,6 +243,8 @@ void World::ActivateCompletedChunks()
 			completedJob = nullptr;
 			continue;
 		}
+
+		completedChunk->CreateBlocks();
 
 		// Copy Vertex data to the GPU
 		unsigned int numVertices = static_cast<unsigned int>( completedChunk->m_vertices.size() );

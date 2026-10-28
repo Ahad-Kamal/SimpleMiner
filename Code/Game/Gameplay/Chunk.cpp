@@ -33,6 +33,8 @@ Chunk::Chunk( IntVec2 const& chunkCoord, World* owner, bool canRender /*= true*/
 		m_blocks.push_back( newBlock );
 	}
 
+	GetNeighbors();
+
 	// Create Buffers
 	m_vertices.reserve( CHUNK_VERTEX_RESERVE_SIZE );
 	m_indices.reserve( CHUNK_INDEX_RESERVE_SIZE );
@@ -95,6 +97,40 @@ void Chunk::Render() const
 
 	// Uncomment this if you want the game to run like shit lol
 	//g_engine->m_render->DrawVertexArray( m_vertices, m_indices, m_vbo, m_ibo );
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::GetNeighbors()
+{
+	ChunkMap* chunkMap = &m_owner->m_activeChunks;
+
+	IntVec2 northCoord = IntVec2( m_coords.x, m_coords.y + 1 );
+	if( chunkMap->find( northCoord ) != chunkMap->end() )
+	{
+		m_northNeighbor = m_owner->m_activeChunks[ northCoord ];
+		m_northNeighbor->m_southNeighbor = this;
+	}
+
+	IntVec2 eastCoord = IntVec2( m_coords.x + 1, m_coords.y );
+	if( chunkMap->find( eastCoord ) != chunkMap->end() )
+	{
+		m_eastNeighbor = m_owner->m_activeChunks[ eastCoord ];
+		m_eastNeighbor->m_westNeighbor = this;
+	}
+
+	IntVec2 southCoord = IntVec2( m_coords.x, m_coords.y - 1 );
+	if( chunkMap->find( southCoord ) != chunkMap->end() )
+	{
+		m_southNeighbor = m_owner->m_activeChunks[ southCoord ];
+		m_southNeighbor->m_northNeighbor = this;
+	}	
+
+	IntVec2 westCoord = IntVec2( m_coords.x - 1, m_coords.y );
+	if( chunkMap->find( westCoord ) != chunkMap->end() )
+	{
+		m_westNeighbor = m_owner->m_activeChunks[ westCoord ];
+		m_westNeighbor->m_eastNeighbor = this;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
