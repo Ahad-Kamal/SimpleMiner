@@ -583,7 +583,7 @@ void Chunk::GenerateBlocks()
 		}
 	}
 
-	// Tree Pass
+	// Tree pass
 	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
 	{
 		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
@@ -616,6 +616,102 @@ void Chunk::GenerateBlocks()
 			AddTreeIfAble( globalCoords, biome, surfaceIndex );
 		}
 	}
+
+	// Neighbor checking pass
+	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
+	{
+		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+		{
+			IntVec3 eastLocalCoords = IntVec3( CHUNK_SIZE_X - 1, indexY, indexZ );
+			int eastIndex = LocalCoordsToIndex( eastLocalCoords );
+			BlockIterator blockIter = BlockIterator( this, eastIndex );
+
+			BlockIterator eastBlockIter = blockIter.GetEastNeighbor();
+			if( eastBlockIter.IsValid() )
+			{
+				Block* eastBlock = eastBlockIter.GetBlock();
+				BlockIterator easterBlockIter = eastBlockIter.GetEastNeighbor();
+				Block* easterBlock = easterBlockIter.GetBlock();
+
+				if( IsLog( eastBlock->m_type ) && IsLeaf( easterBlock->m_type ) )
+				{
+					bool isSnowy = IsSnowy( easterBlock->m_type );
+					BlockType leafType = GetLeafTypeFromLog( eastBlock->m_type, isSnowy );
+
+					blockIter.GetBlock()->m_type = leafType;
+				}
+			}
+
+			IntVec3 westLocalCoords = IntVec3( 0, indexY, indexZ );
+			int westIndex = LocalCoordsToIndex( westLocalCoords );
+			blockIter = BlockIterator( this, westIndex );
+
+			BlockIterator westBlockIter = blockIter.GetWestNeighbor();
+			if( westBlockIter.IsValid() )
+			{
+				Block* westBlock = westBlockIter.GetBlock();
+				BlockIterator westerBlockIter = westBlockIter.GetWestNeighbor();
+				Block* westerBlock = westerBlockIter.GetBlock();
+
+				if( IsLog( westBlock->m_type ) && IsLeaf( westerBlock->m_type ) )
+				{
+					bool isSnowy = IsSnowy( westerBlock->m_type );				
+					BlockType leafType = GetLeafTypeFromLog( westBlock->m_type, isSnowy );
+
+					blockIter.GetBlock()->m_type = leafType;
+				}
+			}
+		}
+
+		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+		{
+			IntVec3 northLocalCoords = IntVec3( indexX, CHUNK_SIZE_Y - 1, indexZ );
+			int northIndex = LocalCoordsToIndex( northLocalCoords );
+			BlockIterator blockIter = BlockIterator( this, northIndex );
+
+			BlockIterator northBlockIter = blockIter.GetNorthNeighbor();
+			if( northBlockIter.IsValid() )
+			{
+				Block* northBlock = northBlockIter.GetBlock();
+				BlockIterator northerBlockIter = northBlockIter.GetNorthNeighbor();
+				Block* northerBlock = northerBlockIter.GetBlock();
+
+				if( IsLog( northBlock->m_type ) && IsLeaf( northerBlock->m_type ))
+				{
+					bool isSnowy = IsSnowy( northerBlock->m_type );
+					BlockType leafType = GetLeafTypeFromLog( northBlock->m_type, isSnowy );
+
+					blockIter.GetBlock()->m_type = leafType;
+				}
+			}
+
+			IntVec3 southLocalCoords = IntVec3( indexX, 0, indexZ );
+			int southIndex = LocalCoordsToIndex( southLocalCoords );
+			blockIter = BlockIterator( this, southIndex );
+
+			BlockIterator southBlockIter = blockIter.GetSouthNeighbor();
+			if( southBlockIter.IsValid() )
+			{
+				Block* southBlock = southBlockIter.GetBlock();
+				BlockIterator southerBlockIter = southBlockIter.GetSouthNeighbor();
+				Block* southerBlock = southBlockIter.GetBlock();
+
+				if( IsLog( southBlock->m_type ) && IsLeaf( southerBlock->m_type ) )
+				{
+					bool isSnowy = IsSnowy( southerBlock->m_type );
+					BlockType leafType = GetLeafTypeFromLog( southBlock->m_type, isSnowy );
+
+					blockIter.GetBlock()->m_type = leafType;
+				}
+			}
+		}
+	}
+
+	// Tell neighbors to regenerate
+	if( m_northNeighbor ) { m_northNeighbor->m_isDirty = true; }
+	if( m_eastNeighbor ) { m_eastNeighbor->m_isDirty = true; }
+	if( m_southNeighbor ) { m_southNeighbor->m_isDirty = true; }
+	if( m_westNeighbor ) { m_westNeighbor->m_isDirty = true; }
 }
 
 	//// Old generation
@@ -971,91 +1067,119 @@ void Chunk::AddTreeIfAble( Vec2 globalCoords, BiomeType biome, int index )
 		}
 		else if( ( i == 2 || i == 3 ) && trunk != BlockType::CACTUS_LOG )
 		{
-			if( northNeighbor.m_blockIndex != -1 )
+			if( northNeighbor.IsValid() )
 			{
-				type = m_blocks[ northNeighbor.m_blockIndex ].m_type;
+				Block* block = northNeighbor.GetBlock();
+				type = block->m_type;
+			
 				if( !IsTreeish( type ) )
 				{
 					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
 					{
 						if( i == 2 )
 						{
-							m_blocks[ northNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+							block->m_type = BlockType::SPRUCE_LEAVES;
 						}
 						else if( i == 3 )
 						{
-							m_blocks[ northNeighbor.m_blockIndex ].m_type = leaves;
+							block->m_type = leaves;
 						}
 					}
 					else
 					{	
-						m_blocks[ northNeighbor.m_blockIndex ].m_type = leaves;
+						block->m_type = leaves;
+					}
+
+					if( this != northNeighbor.m_chunk )
+					{
+						northNeighbor.m_chunk->m_isDirty = true;
 					}
 				}
 			}
-			if( eastNeighbor.m_blockIndex != -1 )
+			if( eastNeighbor.IsValid() )
 			{
-				type = m_blocks[ eastNeighbor.m_blockIndex ].m_type;
+				Block* block = eastNeighbor.GetBlock();
+				type = block->m_type;
+
 				if( !IsTreeish( type ) )
 				{
 					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
 					{
 						if( i == 2 )
 						{
-							m_blocks[ eastNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+							block->m_type = BlockType::SPRUCE_LEAVES;
 						}
 						else if( i == 3 )
 						{
-							m_blocks[ eastNeighbor.m_blockIndex ].m_type = leaves;
+							block->m_type = leaves;
 						}
 					}
 					else
 					{
-						m_blocks[ eastNeighbor.m_blockIndex ].m_type = leaves;
+						block->m_type = leaves;
+					}
+					
+					if( this != eastNeighbor.m_chunk )
+					{
+						eastNeighbor.m_chunk->m_isDirty = true;
 					}
 				}
 			}
-			if( westNeighbor.m_blockIndex != -1 )
+			if( westNeighbor.IsValid() )
 			{
-				type = m_blocks[ westNeighbor.m_blockIndex ].m_type;
+				Block* block = westNeighbor.GetBlock();
+				type = block->m_type;
+
 				if( !IsTreeish( type ) )
 				{
 					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
 					{
 						if( i == 2 )
 						{
-							m_blocks[ westNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+							block->m_type = BlockType::SPRUCE_LEAVES;
 						}
 						else if( i == 3 )
 						{
-							m_blocks[ westNeighbor.m_blockIndex ].m_type = leaves;
+							block->m_type = leaves;
 						}
 					}
 					else
 					{
-						m_blocks[ westNeighbor.m_blockIndex ].m_type = leaves;
+						block->m_type = leaves;
+					}
+
+					if( this != westNeighbor.m_chunk )
+					{
+						westNeighbor.m_chunk->m_isDirty = true;
 					}
 				}
 			}
-			if( southNeighbor.m_blockIndex != -1 )
+			if( southNeighbor.IsValid() )
 			{
-				type = m_blocks[ southNeighbor.m_blockIndex ].m_type;
+				Block* block = southNeighbor.GetBlock();
+				type = block->m_type;
+
 				if( !IsTreeish( type ) )
 				{
 					if( leaves == BlockType::SPRUCE_LEAVES_SNOW )
 					{
 						if( i == 2 )
 						{
-							m_blocks[ southNeighbor.m_blockIndex ].m_type = BlockType::SPRUCE_LEAVES;
+							block->m_type = BlockType::SPRUCE_LEAVES;
 						}
 						else if( i == 3 )
 						{
-							m_blocks[ southNeighbor.m_blockIndex ].m_type = leaves;
+							block->m_type = leaves;
 						}
 					}
 					else
 					{	
-						m_blocks[ southNeighbor.m_blockIndex ].m_type = leaves;
+						block->m_type = leaves;
+					}
+
+					if( this != southNeighbor.m_chunk )
+					{
+						southNeighbor.m_chunk->m_isDirty = true;
 					}
 				}
 			}
@@ -2034,6 +2158,121 @@ bool Chunk::IsTreeish( BlockType type )
 	}
 
 	return false;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Chunk::IsLog( BlockType type )
+{
+	if( type == BlockType::ACACIA_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::BIRCH_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::JUNGLE_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::OAK_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::SPRUCE_LOG )
+	{
+		return true;
+	}
+	if( type == BlockType::CACTUS_LOG )
+	{
+		return true;
+	}
+
+	return false;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Chunk::IsLeaf( BlockType type )
+{
+	if( type == BlockType::ACACIA_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::BIRCH_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::JUNGLE_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::OAK_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::SPRUCE_LEAVES )
+	{
+		return true;
+	}
+	if( type == BlockType::SPRUCE_LEAVES_SNOW )
+	{
+		return true;
+	}
+
+	return false;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Chunk::IsSnowy( BlockType type )
+{
+	if( type == BlockType::SNOW )
+	{
+		return true;
+	}
+	if( type == BlockType::SPRUCE_LEAVES_SNOW )
+	{
+		return true;
+	}
+
+	return false;
+}
+
+//-----------------------------------------------------------------------------------------------
+BlockType Chunk::GetLeafTypeFromLog( BlockType logType, bool isSnowy )
+{
+	if( logType == BlockType::ACACIA_LOG )
+	{
+		return BlockType::ACACIA_LEAVES;
+	}
+	if( logType == BlockType::BIRCH_LOG )
+	{
+		return BlockType::BIRCH_LEAVES;
+	}
+	if( logType == BlockType::JUNGLE_LOG )
+	{
+		return BlockType::JUNGLE_LEAVES;
+	}
+	if( logType == BlockType::OAK_LOG )
+	{
+		return BlockType::OAK_LEAVES;
+	}
+	if( logType == BlockType::SPRUCE_LOG )
+	{
+		if( isSnowy )
+		{
+			return BlockType::SPRUCE_LEAVES_SNOW;
+		}
+		else
+		{
+			return BlockType::SPRUCE_LEAVES;
+		}
+	}
+	if( logType == BlockType::CACTUS_LOG )
+	{
+		return BlockType::CACTUS_LOG;
+	}
+
+	return BlockType::AIR;
 }
 
 //-----------------------------------------------------------------------------------------------

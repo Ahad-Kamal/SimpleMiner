@@ -87,6 +87,12 @@ public:
 
 	static bool IsStoneish( BlockType type );
 	static bool IsTreeish( BlockType type );
+	static bool IsLog( BlockType type );
+	static bool IsLeaf( BlockType type );
+	static bool IsSnowy( BlockType type );
+
+	static BlockType GetLeafTypeFromLog( BlockType logType, bool isSnowy );
+
 	void AddDebug();
 
 public:

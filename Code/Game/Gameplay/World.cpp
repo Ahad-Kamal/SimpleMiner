@@ -118,11 +118,8 @@ void World::Update( float deltaSeconds )
 	if( g_game->m_updateChunks )
 	{
 		// Only do one of these per frame
-		// If there is a dirty chunk regenerate it
-
-		if( CheckForDirtyChunks() )
-		{
-		}
+		CheckForDirtyChunks();
+		
 		// Activate new chunk, if able
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
 		if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS )
@@ -144,6 +141,7 @@ void World::Update( float deltaSeconds )
 		// Deactivate any chunks too far away
 		else
 		{
+			// If there is a dirty chunk regenerate it
 			DeactivateChunk( currentChunkCoord );
 		}
 	}

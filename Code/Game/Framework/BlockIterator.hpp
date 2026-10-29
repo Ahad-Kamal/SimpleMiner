@@ -19,6 +19,7 @@ public:
 	BlockIterator GetWestNeighbor();
 	BlockIterator GetAboveNeighbor();
 	BlockIterator GetBelowNeighbor();
+	bool IsValid();
 
 public:
 	Chunk* m_chunk = nullptr;

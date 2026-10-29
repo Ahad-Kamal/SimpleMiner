@@ -31,8 +31,12 @@ BlockIterator BlockIterator::GetNorthNeighbor()
 		BlockIterator newBlockIter = BlockIterator( m_chunk, newIndex );
 		return newBlockIter;
 	}
-
-	return BlockIterator();
+	else
+	{
+		int newIndex = m_blockIndex & ~CHUNK_MASK_Y;
+		BlockIterator newBlockIter = BlockIterator( m_chunk->m_northNeighbor, newIndex );
+		return newBlockIter;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -50,8 +54,12 @@ BlockIterator BlockIterator::GetSouthNeighbor()
 		BlockIterator newBlockIter = BlockIterator( m_chunk, newIndex );
 		return newBlockIter;
 	}
-
-	return BlockIterator();
+	else
+	{
+		int newIndex = m_blockIndex | CHUNK_MASK_Y;
+		BlockIterator newBlockIter = BlockIterator( m_chunk->m_southNeighbor, newIndex );
+		return newBlockIter;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -68,8 +76,12 @@ BlockIterator BlockIterator::GetEastNeighbor()
 		BlockIterator newBlockIter = BlockIterator( m_chunk, m_blockIndex + 1 );
 		return newBlockIter;
 	}
-
-	return BlockIterator();
+	else
+	{
+		int newIndex = m_blockIndex & ~CHUNK_MASK_X;
+		BlockIterator newBlockIter = BlockIterator( m_chunk->m_eastNeighbor, newIndex );
+		return newBlockIter;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -86,8 +98,12 @@ BlockIterator BlockIterator::GetWestNeighbor()
 		BlockIterator newBlockIter = BlockIterator( m_chunk, m_blockIndex - 1 );
 		return newBlockIter;
 	}
-
-	return BlockIterator();
+	else
+	{
+		int newIndex = m_blockIndex | CHUNK_MASK_X;
+		BlockIterator newBlockIter = BlockIterator( m_chunk->m_westNeighbor, newIndex );
+		return newBlockIter;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -126,4 +142,10 @@ BlockIterator BlockIterator::GetBelowNeighbor()
 	}
 
 	return BlockIterator();
+}
+
+//-----------------------------------------------------------------------------------------------
+bool BlockIterator::IsValid()
+{
+	return ( m_chunk && m_blockIndex != -1 );
 }
