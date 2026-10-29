@@ -213,7 +213,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), bounds.m_maxs, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 230, 230, 230 ), sideUVs);
 	}
-	else if( eastNeighbor.GetBlock() && !BlockDefinition::GetBlockDefFromType( eastNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( !eastNeighbor.m_chunk->m_blocks.empty() && !BlockDefinition::GetBlockDefFromType( eastNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), bounds.m_maxs, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 230, 230, 230 ), sideUVs);
 	}
@@ -222,7 +222,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Rgba8( 230, 230, 230 ), sideUVs );
 	}
-	else if( westNeighbor.GetBlock() && !BlockDefinition::GetBlockDefFromType( westNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( !westNeighbor.m_chunk->m_blocks.empty() && !BlockDefinition::GetBlockDefFromType( westNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Rgba8( 230, 230, 230 ), sideUVs );
 	}
@@ -231,7 +231,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 200, 200, 200 ), sideUVs );
 	}
-	else if( northNeighbor.GetBlock() && !BlockDefinition::GetBlockDefFromType( northNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( !northNeighbor.m_chunk->m_blocks.empty() && !BlockDefinition::GetBlockDefFromType( northNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 200, 200, 200 ), sideUVs );
 	}
@@ -240,7 +240,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, bounds.m_mins, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 200, 200, 200 ), sideUVs );
 	}
-	else if( southNeighbor.GetBlock() && !BlockDefinition::GetBlockDefFromType( southNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( !southNeighbor.m_chunk->m_blocks.empty() && !BlockDefinition::GetBlockDefFromType( southNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, bounds.m_mins, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 200, 200, 200 ), sideUVs );
 	}
@@ -249,7 +249,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8::WHITE, topUVs );
 	}
-	else if( aboveNeighbor.GetBlock() && !BlockDefinition::GetBlockDefFromType( aboveNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( !aboveNeighbor.m_chunk->m_blocks.empty() && !BlockDefinition::GetBlockDefFromType( aboveNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8::WHITE, topUVs );
 	}
@@ -258,7 +258,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Rgba8::WHITE, bottomUVs );
 	}
-	else if( belowNeighbor.GetBlock() && !BlockDefinition::GetBlockDefFromType( belowNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( !belowNeighbor.m_chunk->m_blocks.empty() && !BlockDefinition::GetBlockDefFromType( belowNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Rgba8::WHITE, bottomUVs );
 	}
