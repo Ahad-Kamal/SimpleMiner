@@ -8,7 +8,7 @@ Block::Block( BlockType type )
 }
 
 //-----------------------------------------------------------------------------------------------
-unsigned int Block::GetIndoorLighting()
+unsigned int Block::GetIndoorLighting() const
 {
 	return m_lightInfluence & LIGHT_MASK_INDOOR; 
 }
@@ -22,7 +22,7 @@ void Block::SetIndoorLighting( unsigned int indoorLightValue )
 }
 
 //-----------------------------------------------------------------------------------------------
-unsigned int Block::GetOutdoorLighting()
+unsigned int Block::GetOutdoorLighting() const
 {
 	return ( m_lightInfluence & LIGHT_MASK_OUTDOOR ) >> 4; 
 }
@@ -30,7 +30,102 @@ unsigned int Block::GetOutdoorLighting()
 //-----------------------------------------------------------------------------------------------
 void Block::SetOutdoorLighting( unsigned int outdoorLightValue )
 {
-	outdoorLightValue = outdoorLightValue << 4;
+	unsigned int outdoorOnlyLight = ( outdoorLightValue & LIGHT_MASK_INDOOR ) << 4;
 	unsigned int indoorOnlyLight = m_lightInfluence & LIGHT_MASK_INDOOR;
-	m_lightInfluence = static_cast<uint8_t>( indoorOnlyLight | outdoorLightValue );
+	m_lightInfluence = static_cast<uint8_t>( indoorOnlyLight | outdoorOnlyLight );
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Block::GetIsSky()
+{
+	return ( m_bitFlag & BLOCK_BIT_MASK_IS_SKY ) != 0;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Block::SetIsSky( bool isSky )
+{
+	if( isSky )
+	{
+		m_bitFlag |= BLOCK_BIT_MASK_IS_SKY;
+	}
+	else
+	{
+		m_bitFlag &= ~BLOCK_BIT_MASK_IS_SKY;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Block::GetIsLightDirty()
+{
+	return ( m_bitFlag & BLOCK_BIT_MASK_IS_LIGHT_DIRTY ) != 0;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Block::SetIsLightDirty( bool isDirty )
+{
+	if( isDirty )
+	{
+		m_bitFlag |= BLOCK_BIT_MASK_IS_LIGHT_DIRTY;
+	}
+	else
+	{
+		m_bitFlag &= ~BLOCK_BIT_MASK_IS_LIGHT_DIRTY;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Block::GetIsFullOpaque()
+{
+	return ( m_bitFlag & BLOCK_BIT_MASK_IS_FULL_OPAQUE ) != 0;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Block::SetIsFullOpaque( bool isOpaque )
+{
+	if( isOpaque )
+	{
+		m_bitFlag |= BLOCK_BIT_MASK_IS_FULL_OPAQUE;
+	}
+	else
+	{
+		m_bitFlag &= ~BLOCK_BIT_MASK_IS_FULL_OPAQUE;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Block::GetIsSolid()
+{
+	return ( m_bitFlag & BLOCK_BIT_MASK_IS_SOLID ) != 0;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Block::SetIsSolid( bool isSolid )
+{
+	if( isSolid )
+	{
+		m_bitFlag |= BLOCK_BIT_MASK_IS_SOLID;
+	}
+	else
+	{
+		m_bitFlag &= ~BLOCK_BIT_MASK_IS_SOLID;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+bool Block::GetIsVisible()
+{
+	return ( m_bitFlag & BLOCK_BIT_MASK_IS_VISIBLE ) != 0;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Block::SetIsVisible( bool isVisible )
+{
+	if( isVisible )
+	{
+		m_bitFlag |= BLOCK_BIT_MASK_IS_VISIBLE;
+	}
+	else
+	{
+		m_bitFlag &= ~BLOCK_BIT_MASK_IS_VISIBLE;
+	}
 }

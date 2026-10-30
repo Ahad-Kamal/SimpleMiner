@@ -81,14 +81,14 @@ enum class InlandType
 };
 
 //-----------------------------------------------------------------------------------------------
-constexpr uint8_t LIGHT_MASK_INDOOR = 15;
-constexpr uint8_t LIGHT_MASK_OUTDOOR = 240;
+constexpr uint8_t LIGHT_MASK_INDOOR = 0x0f;
+constexpr uint8_t LIGHT_MASK_OUTDOOR = 0xf0;
 
-constexpr uint8_t BLOCK_BIT_MASK_IS_SKY = 1;
-constexpr uint8_t BLOCK_BIT_MASK_IS_LIGHT_DIRTY = 2;
-constexpr uint8_t BLOCK_BIT_MASK_IS_FULL_OPAQUE = 4;
-constexpr uint8_t BLOCK_BIT_MASK_IS_SOLID = 8;
-constexpr uint8_t BLOCK_BIT_MASK_IS_VISIBLE = 16;
+constexpr uint8_t BLOCK_BIT_MASK_IS_SKY = 0x01;
+constexpr uint8_t BLOCK_BIT_MASK_IS_LIGHT_DIRTY = 0x02;
+constexpr uint8_t BLOCK_BIT_MASK_IS_FULL_OPAQUE = 0x04;
+constexpr uint8_t BLOCK_BIT_MASK_IS_SOLID = 0x08;
+constexpr uint8_t BLOCK_BIT_MASK_IS_VISIBLE = 0x10;
 
 //-----------------------------------------------------------------------------------------------
 struct Block
@@ -97,11 +97,21 @@ public:
 	Block() = delete;
 	Block( BlockType type );
 
-	unsigned int GetIndoorLighting();
+	unsigned int GetIndoorLighting() const;
 	void SetIndoorLighting( unsigned int indoorLightValue );
-
-	unsigned int GetOutdoorLighting();
+	unsigned int GetOutdoorLighting() const;
 	void SetOutdoorLighting( unsigned int outdoorLightValue );
+
+	bool GetIsSky();
+	void SetIsSky( bool isSky );
+	bool GetIsLightDirty();
+	void SetIsLightDirty( bool isDirty );
+	bool GetIsFullOpaque();
+	void SetIsFullOpaque( bool isOpaque );
+	bool GetIsSolid();
+	void SetIsSolid( bool isSolid );
+	bool GetIsVisible();
+	void SetIsVisible( bool isVisible );
 
 public:
 	BlockType m_type = BlockType::AIR;
