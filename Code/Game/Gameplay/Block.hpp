@@ -81,15 +81,32 @@ enum class InlandType
 };
 
 //-----------------------------------------------------------------------------------------------
+constexpr uint8_t LIGHT_MASK_INDOOR = 15;
+constexpr uint8_t LIGHT_MASK_OUTDOOR = 240;
+
+constexpr uint8_t BLOCK_BIT_MASK_IS_SKY = 1;
+constexpr uint8_t BLOCK_BIT_MASK_IS_LIGHT_DIRTY = 2;
+constexpr uint8_t BLOCK_BIT_MASK_IS_FULL_OPAQUE = 4;
+constexpr uint8_t BLOCK_BIT_MASK_IS_SOLID = 8;
+constexpr uint8_t BLOCK_BIT_MASK_IS_VISIBLE = 16;
+
+//-----------------------------------------------------------------------------------------------
 struct Block
 {
 public:
 	Block() = delete;
 	Block( BlockType type );
 
+	unsigned int GetIndoorLighting();
+	void SetIndoorLighting( unsigned int indoorLightValue );
+
+	unsigned int GetOutdoorLighting();
+	void SetOutdoorLighting( unsigned int outdoorLightValue );
 
 public:
 	BlockType m_type = BlockType::AIR;
+	uint8_t m_lightInfluence = 0;
+	uint8_t m_bitFlag = BLOCK_BIT_MASK_IS_SKY;
 };
 
 //-----------------------------------------------------------------------------------------------
