@@ -17,6 +17,9 @@
     <Filter Include="Data">
       <UniqueIdentifier>{2357b0a0-4726-4428-bd84-0cd0670a21d5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders">
+      <UniqueIdentifier>{969d189a-5bec-40f4-922e-7604dd1c7d60}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Framework\App.cpp">
@@ -98,5 +101,10 @@
     <Xml Include="..\..\Run\Data\Definitions\BlockSpriteSheet_BlockDefinitions.xml">
       <Filter>Data</Filter>
     </Xml>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="..\..\Run\Data\Shaders\WorldShader.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>
