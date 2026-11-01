@@ -152,11 +152,11 @@ void Game::UpdateStates()
 		}
 		if( m_nextState == GAME_STATE_PLAY )
 		{
-			
+			g_app->m_clearColor = Rgba8( 120, 217, 255, 255 );
 		}
 		if( m_nextState == GAME_STATE_ATTRACT )
 		{
-			
+			g_app->m_clearColor = Rgba8( 50, 50, 50, 255 );
 		}
 
 		m_currentState = m_nextState;

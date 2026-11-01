@@ -145,22 +145,25 @@ void Chunk::CreateBlocks()
 				int indexXYZ = LocalCoordsToIndex( indexX, indexY, indexZ );
 				IntVec3 globalCoords = GetGlobalCoords( m_coords, indexXYZ );
 				IntVec3 localCoords = GlobalCoordsToLocalCoords( globalCoords );
-				BlockType type = m_blocks[ LocalCoordsToIndex( localCoords ) ].m_type;
-				CreateBlock( globalCoords, type, indexXYZ );
+
+				CreateBlock( globalCoords, indexXYZ );
 			}
 		}
 	}
 }
 
 //-----------------------------------------------------------------------------------------------
-void Chunk::CreateBlock( IntVec3 const& globalCoord, BlockType type, int index  )
+void Chunk::CreateBlock( IntVec3 const& globalCoord, int index  )
 {
 	float xCoord = static_cast<float>( globalCoord.x );
 	float yCoord = static_cast<float>( globalCoord.y );
 	float zCoord = static_cast<float>( globalCoord.z );
 
-	BlockDefinition blockDef = BlockDefinition::s_blockDefs[ static_cast<int>( type ) ];
-	if( blockDef.IsVisible() )
+	Block& block = m_blocks[ index ];
+	BlockDefinition blockDef = BlockDefinition::s_blockDefs[ static_cast<int>( block.m_type ) ];
+	block.SetFlagsBasedOnType();
+
+	if( block.GetIsVisible() )
 	{
 		AddVertsForBlock( blockDef, Vec3( xCoord, yCoord, zCoord ), index );
 	}
@@ -798,6 +801,8 @@ void Chunk::GenerateBlocks()
 		}
 	}
 
+	//
+
 	// Tell neighbors to regenerate
 	if( m_northNeighbor ) { m_northNeighbor->m_isDirty = true; }
 	if( m_eastNeighbor ) { m_eastNeighbor->m_isDirty = true; }
@@ -989,7 +994,46 @@ void Chunk::GenerateBlocks()
 //-----------------------------------------------------------------------------------------------
 void Chunk::InitializeLighting()
 {
-	
+	// IsSky pass
+	for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+	{
+		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+		{
+			for( int indexZ = CHUNK_SIZE_Z - 1; indexZ >= 0; indexZ-- )
+			{
+				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
+				Vec3 globalCoords = Vec3( GetGlobalCoords( m_coords, localCoords ) );
+
+				int index = LocalCoordsToIndex( localCoords );
+				Block& currentBlock = m_blocks[ index ];
+				BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( currentBlock.m_type );
+
+				if( blockDef.IsOpaque() )
+				{
+					break;
+				}
+
+				currentBlock.SetIsSky( true );
+			}
+		}
+	}
+
+	// Light influence pass
+	for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+	{
+		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+		{
+			for( int indexZ = CHUNK_SIZE_Z - 1; indexZ >= 0; indexZ-- )
+			{
+				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
+				Vec3 globalCoords = Vec3( GetGlobalCoords( m_coords, localCoords ) );
+
+				int index = LocalCoordsToIndex( localCoords );
+				Block& currentBlock = m_blocks[ index ];
+				BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( currentBlock.m_type );
+			}
+		}
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

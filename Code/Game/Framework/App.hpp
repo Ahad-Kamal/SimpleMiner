@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine/Core/DebugRender.hpp"
+#include "Engine/Core/Rgba8.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -33,6 +34,7 @@ public:
 
 public:
 	DebugRenderConfig m_debugConfig;
+	Rgba8 m_clearColor = Rgba8( 50, 50, 50, 255 );
 
 	float m_lastFrameTime = 0.f;
 	bool m_isQuitting = false;

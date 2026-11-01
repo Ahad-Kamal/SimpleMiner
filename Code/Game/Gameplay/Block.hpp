@@ -102,6 +102,8 @@ public:
 	unsigned int GetOutdoorLighting() const;
 	void SetOutdoorLighting( unsigned int outdoorLightValue );
 
+	void SetFlagsBasedOnType();
+
 	bool GetIsSky();
 	void SetIsSky( bool isSky );
 	bool GetIsLightDirty();

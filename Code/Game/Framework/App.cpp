@@ -14,8 +14,6 @@
 
 //-----------------------------------------------------------------------------------------------
 App* g_app = nullptr;
-Rgba8 g_clearColor = Rgba8( 50, 50, 50, 255 );
-
 
 //-----------------------------------------------------------------------------------------------
 App::App()
@@ -27,6 +25,7 @@ App::App()
 	config.m_jobSysConfig.m_isEnabled = true;
 	config.m_jobSysConfig.m_numThreads = GetClamped( JobSystem::GetNumCores() - 4, 0, JobSystem::GetNumCores() );
 
+	g_app = this;
 	g_engine = new Engine( config );
 	g_game = new Game();
 	m_lastFrameTime = static_cast<float>( GetCurrentTimeSeconds() );
@@ -137,7 +136,7 @@ void App::Render() const
 {
 	g_engine->m_render->BeginCamera( *g_game->m_worldCamera );
 	
-	g_engine->m_render->ClearScreen( g_clearColor );
+	g_engine->m_render->ClearScreen( m_clearColor );
 
 	g_game->Render();
 

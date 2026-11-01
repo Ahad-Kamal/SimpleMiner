@@ -48,7 +48,7 @@ public:
 	void GetNeighbors();
 
 	void CreateBlocks();
-	void CreateBlock( IntVec3 const& globalCoord, BlockType type, int index );
+	void CreateBlock( IntVec3 const& globalCoord, int index );
 
 	void RemoveBlock( IntVec3 const& globalCoord );
 	void RemoveBlock( int blockIndex );

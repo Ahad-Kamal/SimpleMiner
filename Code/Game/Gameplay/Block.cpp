@@ -1,4 +1,5 @@
 #include "Game/Gameplay/Block.hpp"
+#include "Definitions/BlockDefinition.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -33,6 +34,25 @@ void Block::SetOutdoorLighting( unsigned int outdoorLightValue )
 	unsigned int outdoorOnlyLight = ( outdoorLightValue & LIGHT_MASK_INDOOR ) << 4;
 	unsigned int indoorOnlyLight = m_lightInfluence & LIGHT_MASK_INDOOR;
 	m_lightInfluence = static_cast<uint8_t>( indoorOnlyLight | outdoorOnlyLight );
+}
+
+//-----------------------------------------------------------------------------------------------
+void Block::SetFlagsBasedOnType()
+{
+	BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( m_type );
+
+	if( blockDef.IsOpaque() )
+	{
+		SetIsFullOpaque( true );
+	}
+	if( blockDef.IsSolid() )
+	{
+		SetIsSolid( true );
+	}
+	if( blockDef.IsVisible() )
+	{
+		SetIsVisible( true );
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
