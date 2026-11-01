@@ -202,7 +202,20 @@ void Chunk::RemoveBlock( int blockIndex )
 	block->SetFlagsBasedOnType();
 	m_owner->MarkLightingDirty( blockIter );
 
+	BlockIterator eastNeighbor = blockIter.GetEastNeighbor();
+	BlockIterator westNeighbor = blockIter.GetWestNeighbor();
+	BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
+	BlockIterator southNeighbor = blockIter.GetSouthNeighbor();
 	BlockIterator aboveNeighbor = blockIter.GetAboveNeighbor();
+	BlockIterator belowNeighbor = blockIter.GetBelowNeighbor();
+
+	if( eastNeighbor.IsValid() ) { eastNeighbor.m_chunk->m_isDirty = true; }
+	if( westNeighbor.IsValid() ) { westNeighbor.m_chunk->m_isDirty = true; }
+	if( northNeighbor.IsValid() ) { northNeighbor.m_chunk->m_isDirty = true; }
+	if( southNeighbor.IsValid() ) { southNeighbor.m_chunk->m_isDirty = true; }
+	if( aboveNeighbor.IsValid() ) { aboveNeighbor.m_chunk->m_isDirty = true; }
+	if( belowNeighbor.IsValid() ) { belowNeighbor.m_chunk->m_isDirty = true; }
+
 	if( aboveNeighbor.IsValid() && aboveNeighbor.GetBlock()->GetIsSky() )
 	{
 		while( blockIter.IsValid() && !blockIter.GetBlock()->GetIsFullOpaque() )
@@ -276,7 +289,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ),
 			bounds.m_maxs, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 255, 255, 230 ), sideUVs );
 	}
-	else if( !BlockDefinition::GetBlockDefFromType( eastNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( eastNeighbor.IsValid() && !BlockDefinition::GetBlockDefFromType( eastNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		Block* eastBlock = eastNeighbor.GetBlock();
 		unsigned int ourdoorLightValue = static_cast<unsigned int>( RangeMapClamped( eastBlock->GetOutdoorLighting(), 0, 15, 0.f, 255.f ) );
@@ -291,7 +304,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), bounds.m_mins,
 			Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Rgba8( 255, 255, 230 ), sideUVs );
 	}
-	else if( !BlockDefinition::GetBlockDefFromType( westNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( westNeighbor.IsValid() && !BlockDefinition::GetBlockDefFromType( westNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		Block* westBlock = westNeighbor.GetBlock();
 		unsigned int ourdoorLightValue = static_cast<unsigned int>( RangeMapClamped( westBlock->GetOutdoorLighting(), 0, 15, 0.f, 255.f ) );
@@ -306,7 +319,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ),
 			Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 255, 255, 200 ), sideUVs );
 	}
-	else if( !BlockDefinition::GetBlockDefFromType( northNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( northNeighbor.IsValid() && !BlockDefinition::GetBlockDefFromType( northNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		Block* northBlock = northNeighbor.GetBlock();
 		unsigned int ourdoorLightValue = static_cast<unsigned int>( RangeMapClamped( northBlock->GetOutdoorLighting(), 0, 15, 0.f, 255.f ) );
@@ -321,7 +334,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 		AddVertsForQuad3D( m_vertices, m_indices, bounds.m_mins, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ),
 			Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 255, 255, 200 ), sideUVs );
 	}
-	else if( !BlockDefinition::GetBlockDefFromType( southNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( southNeighbor.IsValid() && !BlockDefinition::GetBlockDefFromType( southNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		Block* southBlock = southNeighbor.GetBlock();
 		unsigned int ourdoorLightValue = static_cast<unsigned int>( RangeMapClamped( southBlock->GetOutdoorLighting(), 0, 15, 0.f, 255.f ) );
@@ -331,12 +344,12 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 		Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( ourdoorLightValue, indoorLightValue, 200 ), sideUVs );
 	}
 	// +Z Face
-	if( !aboveNeighbor.IsValid() )
+	if(  !aboveNeighbor.IsValid() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ),
 			Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 255, 255, 255 ), topUVs );
 	}
-	else if( !BlockDefinition::GetBlockDefFromType( aboveNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( aboveNeighbor.IsValid() && !BlockDefinition::GetBlockDefFromType( aboveNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		Block* aboveBlock = aboveNeighbor.GetBlock();
 		unsigned int ourdoorLightValue = static_cast<unsigned int>( RangeMapClamped( aboveBlock->GetOutdoorLighting(), 0, 15, 0.f, 255.f ) );
@@ -351,7 +364,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ),
 			bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Rgba8( 255, 255, 255 ), bottomUVs );
 	}
-	else if( !BlockDefinition::GetBlockDefFromType( belowNeighbor.GetBlock()->m_type ).IsVisible() )
+	else if( belowNeighbor.IsValid() && !BlockDefinition::GetBlockDefFromType( belowNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
 		Block* belowBlock = belowNeighbor.GetBlock();
 		unsigned int ourdoorLightValue = static_cast<unsigned int>( RangeMapClamped( belowBlock->GetOutdoorLighting(), 0, 15, 0.f, 255.f ) );

@@ -92,8 +92,8 @@ World::World()
 	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	//m_player = new Player( Vec3( -30.f, -50.f, 200.f ), EulerAngles( 45.f, 45.f, 0.f ) );
-	m_player = new Player( Vec3( 180.f, 3.f, 90.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	m_player = new Player( Vec3( -30.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	//m_player = new Player( Vec3( 180.f, 3.f, 90.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 
@@ -125,7 +125,7 @@ void World::Update( float deltaSeconds )
 		
 		// Activate new chunk, if able
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
-		if( m_activeChunks.size() < 1 )
+		if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS )
 		{
 			IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
 
