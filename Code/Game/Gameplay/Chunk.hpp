@@ -125,7 +125,8 @@ public:
 	std::atomic<ChunkState> m_state = ChunkState::IDLE;
 	bool m_isDirty = false;
 	bool m_needsSaving = true;
-	bool m_canRender = true;
+	bool m_canRender = false;
+	bool m_isBuilt = false;
 };
 
 //-----------------------------------------------------------------------------------------------

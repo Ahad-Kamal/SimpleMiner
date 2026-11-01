@@ -92,7 +92,8 @@ World::World()
 	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	m_player = new Player( Vec3( -30.f, -50.f, 200.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	//m_player = new Player( Vec3( -30.f, -50.f, 200.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	m_player = new Player( Vec3( 180.f, 3.f, 90.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 
@@ -117,14 +118,14 @@ void World::Update( float deltaSeconds )
 		chunk->Update();
 	}
 
+	CheckForDirtyChunks();
 	if( g_game->m_updateChunks )
 	{
 		// Only do one of these per frame
-		CheckForDirtyChunks();
 		
 		// Activate new chunk, if able
 		IntVec2 currentChunkCoord = GetChunkCoords( IntVec3( m_player->m_position ) );
-		if( m_activeChunks.size() < MAX_ACTIVE_CHUNKS )
+		if( m_activeChunks.size() < 1 )
 		{
 			IntVec2 nearestCoord = GetNextNearestCoord( currentChunkCoord );
 
@@ -149,9 +150,10 @@ void World::Update( float deltaSeconds )
 	}
 
 	ActivateCompletedChunks();
+	m_player->Update( deltaSeconds );
 	ProcessDirtyLighting();
 
-	m_player->Update( deltaSeconds );
+	SetWorldConstants( g_game->m_worldCamera->GetPosition() );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -175,13 +177,13 @@ void World::ActivateChunk( IntVec2 chunkCoord )
 	if( FileExists( fileName ) )
 	{
 		newChunk->LoadChunk();
-		newChunk->InitializeLighting();
+		//newChunk->InitializeLighting();
 		newChunk->CreateBlocks();
 	}
 	else
 	{
 		newChunk->GenerateBlocks();
-		newChunk->InitializeLighting();
+		//newChunk->InitializeLighting();
 		newChunk->CreateBlocks();
 	}
 
@@ -248,16 +250,15 @@ void World::ActivateCompletedChunks()
 		}
 
 		completedChunk->InitializeLighting();
-		completedChunk->CreateBlocks();
+		//completedChunk->CreateBlocks();
 
-		// Copy Vertex data to the GPU
-		unsigned int numVertices = static_cast<unsigned int>( completedChunk->m_vertices.size() );
-		unsigned int numIndices = static_cast<unsigned int>( completedChunk->m_indices.size() );
-		g_engine->m_render->CopyCPUToGPU( completedChunk->m_vertices.data(), numVertices * sizeof( Vertex ), completedChunk->m_vbo );
-		g_engine->m_render->CopyCPUToGPU( completedChunk->m_indices.data(), numIndices * sizeof( unsigned int ), completedChunk->m_ibo );
+		//// Copy Vertex data to the GPU
+		//unsigned int numVertices = static_cast<unsigned int>( completedChunk->m_vertices.size() );
+		//unsigned int numIndices = static_cast<unsigned int>( completedChunk->m_indices.size() );
+		//g_engine->m_render->CopyCPUToGPU( completedChunk->m_vertices.data(), numVertices * sizeof( Vertex ), completedChunk->m_vbo );
+		//g_engine->m_render->CopyCPUToGPU( completedChunk->m_indices.data(), numIndices * sizeof( unsigned int ), completedChunk->m_ibo );
 
 		AddDebugForChunk( completedChunk->m_coords );
-		completedChunk->m_canRender = true;
 		completedChunk->m_state = ChunkState::IDLE;
 
 		delete completedJob;
@@ -511,7 +512,7 @@ void World::ProcessNextDirtyLightBlock()
 
 	// Compute Light Value
 	unsigned int outdoorLightValue = block->GetIsSky() ? 15 : 0;
-	unsigned int indoorLightValue = 0;
+	unsigned int indoorLightValue = block->GetIndoorLighting();
 
 	if( northNeighbor.IsValid() )
 	{
@@ -609,6 +610,12 @@ void World::ProcessNextDirtyLightBlock()
 
 	block->SetOutdoorLighting( outdoorLightValue );
 	block->SetIndoorLighting( indoorLightValue );
+	
+	if( blockIter.IsValid() )
+	{
+		blockIter.m_chunk->m_isDirty = true;
+		blockIter.m_chunk->m_canRender = true;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

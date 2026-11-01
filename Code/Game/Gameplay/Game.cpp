@@ -35,6 +35,8 @@ Game::Game()
 //-----------------------------------------------------------------------------------------------
 Game::~Game()
 {
+	DeleteWorldCBO();
+
 	delete m_world;
 	m_world = nullptr;
 }
@@ -44,12 +46,12 @@ void Game::Startup()
 {
 	g_game = this;
 	m_gameClock = new Clock( Clock::GetSystemClock() );
-	//m_gameClock->SetMaxFrameRate( 60 );
 
 	Texture* terrainTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Dokucraft_Light_32px.png" );
 	g_terrainSpriteSheet = new SpriteSheet( *terrainTexture, IntVec2( 8, 8 ) );
 
 	BlockDefinition::InitializeBlockDefs();
+	CreateWorldCBO();
 
 	m_worldCamera = new Camera();
 	m_screenCamera = new Camera();
@@ -69,10 +71,6 @@ void Game::Startup()
 	TransformVertexArrayXY3D( 3, m_startVerts, 1.f, 0.f, Vec2( SCREEN_CENTER_X, SCREEN_CENTER_Y ) );
 
 	Vec2 worldCenter( WORLD_SIZE_X * 0.5f, WORLD_SIZE_Y * 0.5f );
-
-	//m_player = new Player( Vec3( -50.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
-	//m_worldCamera->SetPosition( m_player->m_position );
-	//m_worldCamera->SetOrientation( m_player->m_orientation );
 
 	AddDebugObjects();
 

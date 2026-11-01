@@ -45,13 +45,27 @@ void Block::SetFlagsBasedOnType()
 	{
 		SetIsFullOpaque( true );
 	}
+	else
+	{
+		SetIsFullOpaque( false );
+	}
+
 	if( blockDef.IsSolid() )
 	{
 		SetIsSolid( true );
 	}
+	else
+	{
+		SetIsSolid( false );
+	}
+
 	if( blockDef.IsVisible() )
 	{
 		SetIsVisible( true );
+	}
+	else
+	{
+		SetIsVisible( false );
 	}
 }
 

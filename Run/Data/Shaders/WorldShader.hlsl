@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------------------------
-struct vs_input_t
+struct VertexInput
 {
 	float3 modelPosition : POSITION;
 	float4 color : COLOR;
@@ -10,13 +10,13 @@ struct vs_input_t
 };
 
 //------------------------------------------------------------------------------------------------
-struct v2p_t
+struct PixelInput
 {
-	float4 clipSpacePosition : SV_Position;
-	float4 color : COLOR;
-	float2 uv : TEXCOORD;
+    float4 clipPosition : SV_Position;
+    float4 color : COLOR;
+    float2 uv : TEXCOORD;
+    float3 worldPosition : WORLD_POSITION;
 };
-
 //------------------------------------------------------------------------------------------------
 cbuffer CameraConstants : register(b2)
 {
@@ -39,7 +39,7 @@ Texture2D diffuseTexture : register(t0);
 SamplerState diffuseSampler : register(s0);
 
 //------------------------------------------------------------------------------------------------
-v2p_t VertexMain( vs_input_t input )
+PixelInput VertexMain( VertexInput input )
 {
 	float4 modelPosition = float4( input.modelPosition, 1.f );
 	float4 worldSpacePosition = mul( ModelToWorldTransform, modelPosition );
@@ -47,20 +47,29 @@ v2p_t VertexMain( vs_input_t input )
 	float4 renderSpacePosition = mul( CameraToRenderTransform, cameraSpacePosition );
 	float4 clipSpacePosition = mul( RenderToClipTransform, renderSpacePosition );
 
-	v2p_t v2p;
-	v2p.clipSpacePosition = clipSpacePosition;
-	v2p.color = input.color;
-	v2p.uv = input.uv;
-	return v2p;
+	PixelInput vsOutput;
+	vsOutput.clipPosition = clipSpacePosition;
+	vsOutput.color = input.color;
+	vsOutput.uv = input.uv;
+	vsOutput.worldPosition = worldSpacePosition.xyz;
+	return vsOutput;
 }
 
 //------------------------------------------------------------------------------------------------
-float4 PixelMain( v2p_t input ) : SV_Target0
+float4 PixelMain( PixelInput input ) : SV_Target0
 {
-	float4 textureColor = diffuseTexture.Sample(diffuseSampler, input.uv);
-	float4 faceLightColor = input.color.bbbb;
+	float4 textureColor = diffuseTexture.Sample( diffuseSampler, input.uv );
 	float4 modelColor = ModelColor;
-	float4 color = textureColor * faceLightColor * modelColor;
+	float4 faceLightColor = input.color.bbbb;
+	float4 baseColor = textureColor * modelColor * faceLightColor;
+	
+	float4 outdoorLightColor = input.color.rrrr;
+	float4 indoorLightColor = input.color.gggg;
+	float4 lightColor = faceLightColor * ( 1.f - ( 1.f - indoorLightColor ) * ( 1.f - outdoorLightColor ) );
+	float4 litColor = baseColor * float4( lightColor.rgb, 1.f );
+	
+	float4 color = litColor;
+	
 	clip( color.a - 0.01f );
 	return float4( color );
 }

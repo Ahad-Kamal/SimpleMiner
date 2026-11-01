@@ -8,11 +8,42 @@
 SoundID audio_music;
 SoundID audio_selectSound;
 SoundID audio_testSound;
+ConstantBuffer* g_worldCBO = nullptr;
 
 //-----------------------------------------------------------------------------------------------
 void CreateSounds()
 {
 
+}
+
+//-----------------------------------------------------------------------------------------------
+void CreateWorldCBO()
+{
+	g_worldCBO = g_engine->m_render->CreateConstantBuffer( sizeof( WorldConstants ) );
+}
+
+//-----------------------------------------------------------------------------------------------
+void DeleteWorldCBO()
+{
+	delete g_worldCBO;
+	g_worldCBO = nullptr;
+}
+
+//-----------------------------------------------------------------------------------------------
+void SetWorldConstants( Vec3 cameraPosition )
+{
+	WorldConstants worldConstants;
+	worldConstants.c_cameraPosition = cameraPosition;
+	worldConstants.c_indoorLightColor = Vec4( 255, 230, 204, 255 );
+	worldConstants.c_outdoorLightColor = Vec4( 255, 255, 255, 255 );
+	worldConstants.c_skyColor = Vec4( 0, 0, 0, 255 );
+	worldConstants.c_maxFogDistance = CHUNK_ACTIVATION_RANGE - ( 2 * CHUNK_SIZE_X );
+	worldConstants.c_minFogDistance = worldConstants.c_maxFogDistance * 0.5f;
+	worldConstants.c_maxFogPercert = 1.f;
+	worldConstants.c_minFogPercent = 0.f;
+
+	g_engine->m_render->CopyCPUToGPU( &worldConstants, sizeof( WorldConstants ), g_worldCBO );
+	g_engine->m_render->BindConstantBuffer( k_worldConstantSlot, g_worldCBO );
 }
 
 //-----------------------------------------------------------------------------------------------

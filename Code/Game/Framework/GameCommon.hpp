@@ -3,11 +3,29 @@
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/IntVec3.hpp"
 #include "Engine/Math/FloatRange.hpp"
+#include "Engine/Math/Vec4.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
 struct Vec2;
 struct Rgba8;
+class ConstantBuffer;
+
+//-----------------------------------------------------------------------------------------------
+struct WorldConstants
+{
+	Vec3 c_cameraPosition;
+	float WORLD_EMPTY_PADDING;
+	Vec4 c_indoorLightColor;
+	Vec4 c_outdoorLightColor;
+	Vec4 c_skyColor;
+	float c_minFogDistance;
+	float c_maxFogDistance;
+	float c_minFogPercent;
+	float c_maxFogPercert;
+};
+static const int k_worldConstantSlot = 8;
+extern ConstantBuffer* g_worldCBO;
 
 //-----------------------------------------------------------------------------------------------
 struct ChunkHeader
@@ -198,6 +216,9 @@ extern SoundID audio_testSound;
 
 //-----------------------------------------------------------------------------------------------
 void CreateSounds();
+void CreateWorldCBO();
+void DeleteWorldCBO();
+void SetWorldConstants( Vec3 cameraPosition );
 
 //-----------------------------------------------------------------------------------------------
 int LocalCoordsToIndex( IntVec3 const& localCoords );

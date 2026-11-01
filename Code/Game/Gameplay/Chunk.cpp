@@ -60,6 +60,8 @@ Chunk::~Chunk()
 	//	SaveChunk();
 	//}
 
+	m_owner->UndirtyAllBlocksInChunk( this );
+
 	delete m_vbo;
 	m_vbo = nullptr;
 
@@ -78,7 +80,19 @@ Chunk::~Chunk()
 //-----------------------------------------------------------------------------------------------
 void Chunk::Update()
 {
+	if( !m_isBuilt && m_canRender )
+	{
+		CreateBlocks();
 
+		// Copy Vertex data to the GPU
+		unsigned int numVertices = static_cast<unsigned int>( m_vertices.size() );
+		unsigned int numIndices = static_cast<unsigned int>( m_indices.size() );
+		g_engine->m_render->CopyCPUToGPU( m_vertices.data(), numVertices * sizeof( Vertex ), m_vbo );
+		g_engine->m_render->CopyCPUToGPU( m_indices.data(), numIndices * sizeof( unsigned int ), m_ibo );
+
+		m_isBuilt = true;
+		m_isDirty = false;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -181,7 +195,24 @@ void Chunk::RemoveBlock( IntVec3 const& globalCoord )
 //-----------------------------------------------------------------------------------------------
 void Chunk::RemoveBlock( int blockIndex )
 {
-	m_blocks[ blockIndex ].m_type = BlockType::AIR;
+	BlockIterator blockIter = BlockIterator( this, blockIndex );
+	Block* block = blockIter.GetBlock();
+
+	block->m_type = BlockType::AIR;
+	block->SetFlagsBasedOnType();
+	m_owner->MarkLightingDirty( blockIter );
+
+	BlockIterator aboveNeighbor = blockIter.GetAboveNeighbor();
+	if( aboveNeighbor.IsValid() && aboveNeighbor.GetBlock()->GetIsSky() )
+	{
+		while( blockIter.IsValid() && !blockIter.GetBlock()->GetIsFullOpaque() )
+		{
+			blockIter.GetBlock()->SetIsSky( true );
+			m_owner->MarkLightingDirty( blockIter );
+			blockIter = blockIter.GetBelowNeighbor();
+		}
+	}
+	
 	m_isDirty = true;
 	m_needsSaving = true;
 }
@@ -189,7 +220,32 @@ void Chunk::RemoveBlock( int blockIndex )
 //-----------------------------------------------------------------------------------------------
 void Chunk::AddBlock( int blockIndex, BlockType type )
 {
-	m_blocks[ blockIndex ].m_type = type;
+	BlockIterator blockIter = BlockIterator( this, blockIndex );
+	Block* block = blockIter.GetBlock();
+
+	if( blockIter.IsValid() && block->GetIsSky() )
+	{
+		while( blockIter.IsValid() && !blockIter.GetBlock()->GetIsFullOpaque() )
+		{
+			blockIter.GetBlock()->SetIsSky( false );
+			m_owner->MarkLightingDirty( blockIter );
+			blockIter = blockIter.GetBelowNeighbor();
+		}
+	}
+
+	block->m_type = type;
+	block->SetFlagsBasedOnType();
+	BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( type );
+	block->SetIndoorLighting( blockDef.GetIndoorLighting() );
+
+	m_owner->MarkLightingDirty( blockIter );
+	m_owner->MarkLightingDirtyIfNotOpaque( blockIter.GetNorthNeighbor() );
+	m_owner->MarkLightingDirtyIfNotOpaque( blockIter.GetEastNeighbor() );
+	m_owner->MarkLightingDirtyIfNotOpaque( blockIter.GetSouthNeighbor() );
+	m_owner->MarkLightingDirtyIfNotOpaque( blockIter.GetWestNeighbor() );
+	m_owner->MarkLightingDirtyIfNotOpaque( blockIter.GetAboveNeighbor() );
+	m_owner->MarkLightingDirtyIfNotOpaque( blockIter.GetBelowNeighbor() );
+
 	m_isDirty = true;
 	m_needsSaving = true;
 }
@@ -218,7 +274,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	if( !eastNeighbor.IsValid() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ),
-			bounds.m_maxs, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 0, 0, 230 ), sideUVs );
+			bounds.m_maxs, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 255, 255, 230 ), sideUVs );
 	}
 	else if( !BlockDefinition::GetBlockDefFromType( eastNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
@@ -233,7 +289,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	if( !westNeighbor.IsValid() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), bounds.m_mins,
-			Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Rgba8( 0, 0, 230 ), sideUVs );
+			Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Rgba8( 255, 255, 230 ), sideUVs );
 	}
 	else if( !BlockDefinition::GetBlockDefFromType( westNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
@@ -248,7 +304,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	if( !northNeighbor.IsValid() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ),
-			Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 0, 0, 200 ), sideUVs );
+			Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 255, 255, 200 ), sideUVs );
 	}
 	else if( !BlockDefinition::GetBlockDefFromType( northNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
@@ -263,7 +319,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	if( !southNeighbor.IsValid() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, bounds.m_mins, Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ),
-			Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 0, 0, 200 ), sideUVs );
+			Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ), Rgba8( 255, 255, 200 ), sideUVs );
 	}
 	else if( !BlockDefinition::GetBlockDefFromType( southNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
@@ -278,7 +334,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	if( !aboveNeighbor.IsValid() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z ), Vec3( bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z ),
-			Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 0, 0, 255 ), topUVs );
+			Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z ), bounds.m_maxs, Rgba8( 255, 255, 255 ), topUVs );
 	}
 	else if( !BlockDefinition::GetBlockDefFromType( aboveNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
@@ -293,7 +349,7 @@ void Chunk::AddVertsForBlock( BlockDefinition const& blockType, Vec3 const& coor
 	if( !belowNeighbor.IsValid() )
 	{
 		AddVertsForQuad3D( m_vertices, m_indices, Vec3( bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z ), Vec3( bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z ),
-			bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Rgba8( 0, 0, 255 ), bottomUVs );
+			bounds.m_mins, Vec3( bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z ), Rgba8( 255, 255, 255 ), bottomUVs );
 	}
 	else if( !BlockDefinition::GetBlockDefFromType( belowNeighbor.GetBlock()->m_type ).IsVisible() )
 	{
@@ -707,12 +763,6 @@ void Chunk::GenerateBlocks()
 
 					blockIter.GetBlock()->m_type = leafType;
 				}
-
-				// Mark neighbor block lighting as dirty
-				if( !eastBlock->GetIsLightDirty() )
-				{
-					m_owner->MarkLightingDirtyIfNotOpaque( eastBlockIter );
-				}
 			}
 
 			IntVec3 westLocalCoords = IntVec3( 0, indexY, indexZ );
@@ -733,12 +783,6 @@ void Chunk::GenerateBlocks()
 					BlockType leafType = GetLeafTypeFromLog( westBlock->m_type, isSnowy );
 
 					blockIter.GetBlock()->m_type = leafType;
-				}
-
-				// Mark neighbor block lighting as dirty
-				if( !westBlock->GetIsLightDirty() )
-				{
-					m_owner->MarkLightingDirtyIfNotOpaque( westBlockIter );
 				}
 			}
 		}
@@ -764,12 +808,6 @@ void Chunk::GenerateBlocks()
 
 					blockIter.GetBlock()->m_type = leafType;
 				}
-
-				// Mark neighbor block lighting as dirty
-				if( !northBlock->GetIsLightDirty() )
-				{
-					m_owner->MarkLightingDirtyIfNotOpaque( northBlockIter );
-				}
 			}
 
 			IntVec3 southLocalCoords = IntVec3( indexX, 0, indexZ );
@@ -791,12 +829,6 @@ void Chunk::GenerateBlocks()
 
 					blockIter.GetBlock()->m_type = leafType;
 				}
-
-				// Mark neighbor block lighting as dirty
-				if( !southBlock->GetIsLightDirty() )
-				{
-					m_owner->MarkLightingDirtyIfNotOpaque( southBlockIter );
-				}
 			}
 		}
 	}
@@ -811,6 +843,78 @@ void Chunk::GenerateBlocks()
 //-----------------------------------------------------------------------------------------------
 void Chunk::InitializeLighting()
 {
+	// Bit set pass
+	for( int index = 0; index < BLOCKS_PER_CHUNK; index++ )
+	{
+		m_blocks[ index ].SetFlagsBasedOnType();
+	}
+
+	// Edge dirtying pass
+	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
+	{
+		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+		{
+			IntVec3 eastLocalCoords = IntVec3( CHUNK_SIZE_X - 1, indexY, indexZ );
+			int eastIndex = LocalCoordsToIndex( eastLocalCoords );
+			BlockIterator blockIter = BlockIterator( this, eastIndex );
+
+			BlockIterator eastBlockIter = blockIter.GetEastNeighbor();
+			if( eastBlockIter.IsValid() )
+			{
+				Block* eastBlock = eastBlockIter.GetBlock();
+				if( !eastBlock->GetIsLightDirty() )
+				{
+					m_owner->MarkLightingDirtyIfNotOpaque( eastBlockIter );
+				}
+			}
+
+			IntVec3 westLocalCoords = IntVec3( 0, indexY, indexZ );
+			int westIndex = LocalCoordsToIndex( westLocalCoords );
+			blockIter = BlockIterator( this, westIndex );
+
+			BlockIterator westBlockIter = blockIter.GetWestNeighbor();
+			if( westBlockIter.IsValid() )
+			{
+				Block* westBlock = westBlockIter.GetBlock();
+				if( !westBlock->GetIsLightDirty() )
+				{
+					m_owner->MarkLightingDirtyIfNotOpaque( westBlockIter );
+				}
+			}
+		}
+
+		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+		{
+			IntVec3 northLocalCoords = IntVec3( indexX, CHUNK_SIZE_Y - 1, indexZ );
+			int northIndex = LocalCoordsToIndex( northLocalCoords );
+			BlockIterator blockIter = BlockIterator( this, northIndex );
+
+			BlockIterator northBlockIter = blockIter.GetNorthNeighbor();
+			if( northBlockIter.IsValid() )
+			{
+				Block* northBlock = northBlockIter.GetBlock();
+				if( !northBlock->GetIsLightDirty() )
+				{
+					m_owner->MarkLightingDirtyIfNotOpaque( northBlockIter );
+				}
+			}
+
+			IntVec3 southLocalCoords = IntVec3( indexX, 0, indexZ );
+			int southIndex = LocalCoordsToIndex( southLocalCoords );
+			blockIter = BlockIterator( this, southIndex );
+
+			BlockIterator southBlockIter = blockIter.GetSouthNeighbor();
+			if( southBlockIter.IsValid() )
+			{
+				Block* southBlock = southBlockIter.GetBlock();
+				if( !southBlock->GetIsLightDirty() )
+				{
+					m_owner->MarkLightingDirtyIfNotOpaque( southBlockIter );
+				}
+			}
+		}
+	}
+
 	// IsSky pass
 	for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
 	{
@@ -819,8 +923,6 @@ void Chunk::InitializeLighting()
 			for( int indexZ = CHUNK_SIZE_Z - 1; indexZ >= 0; indexZ-- )
 			{
 				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
-				Vec3 globalCoords = Vec3( GetGlobalCoords( m_coords, localCoords ) );
-
 				int index = LocalCoordsToIndex( localCoords );
 				Block& currentBlock = m_blocks[ index ];
 				BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( currentBlock.m_type );
@@ -843,25 +945,28 @@ void Chunk::InitializeLighting()
 			for( int indexZ = CHUNK_SIZE_Z - 1; indexZ >= 0; indexZ-- )
 			{
 				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
-				Vec3 globalCoords = Vec3( GetGlobalCoords( m_coords, localCoords ) );
-
 				int index = LocalCoordsToIndex( localCoords );
 				Block& currentBlock = m_blocks[ index ];
 				BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( currentBlock.m_type );
 
 				if( blockDef.IsOpaque() )
 				{
-					break;
+					continue;
 				}
 
 				BlockIterator blockIter = BlockIterator( this, index );
-				currentBlock.SetOutdoorLighting( 15 );
+
+				if( currentBlock.GetIsSky() )
+				{
+					currentBlock.SetOutdoorLighting( 15 );
+				}
 				
 				BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
 				BlockIterator eastNeighbor = blockIter.GetEastNeighbor();
 				BlockIterator westNeighbor = blockIter.GetWestNeighbor();
 				BlockIterator southNeighbor = blockIter.GetSouthNeighbor();
 
+				m_owner->MarkLightingDirtyIfNotOpaque( blockIter );
 				m_owner->MarkLightingDirtyIfNotOpaque( northNeighbor );
 				m_owner->MarkLightingDirtyIfNotOpaque( eastNeighbor );
 				m_owner->MarkLightingDirtyIfNotOpaque( westNeighbor );
@@ -886,10 +991,9 @@ void Chunk::InitializeLighting()
 
 				if( blockDef.GetIndoorLighting() > 0 )
 				{
-					currentBlock.SetIsLightDirty( true );
+					BlockIterator blockIter = BlockIterator( this, index );
+					m_owner->MarkLightingDirty( blockIter );
 				}
-
-				currentBlock.SetFlagsBasedOnType();
 			}
 		}
 	}
