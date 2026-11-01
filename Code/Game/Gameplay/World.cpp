@@ -40,6 +40,7 @@ public:
 	{
 		m_chunk->m_state = ChunkState::ACTIVATING_GENERATING;
 		m_chunk->GenerateBlocks();
+		//m_chunk->InitializeLighting();
 		//m_chunk->CreateBlocks();
 		m_chunk->m_state = ChunkState::ACTIVATING_GENERATE_COMPLETED;
 	}
@@ -60,7 +61,8 @@ public:
 	{
 		m_chunk->m_state = ChunkState::ACTIVATING_LOADING;
 		m_chunk->LoadChunk();
-		m_chunk->CreateBlocks();
+		//m_chunk->InitializeLighting();
+		//m_chunk->CreateBlocks();
 		m_chunk->m_state = ChunkState::ACTIVATING_LOAD_COMPLETE;
 	}
 };
@@ -173,11 +175,13 @@ void World::ActivateChunk( IntVec2 chunkCoord )
 	if( FileExists( fileName ) )
 	{
 		newChunk->LoadChunk();
+		newChunk->InitializeLighting();
 		newChunk->CreateBlocks();
 	}
 	else
 	{
 		newChunk->GenerateBlocks();
+		newChunk->InitializeLighting();
 		newChunk->CreateBlocks();
 	}
 
@@ -243,6 +247,7 @@ void World::ActivateCompletedChunks()
 			continue;
 		}
 
+		completedChunk->InitializeLighting();
 		completedChunk->CreateBlocks();
 
 		// Copy Vertex data to the GPU

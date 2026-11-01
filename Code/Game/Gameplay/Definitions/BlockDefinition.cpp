@@ -29,7 +29,7 @@ void BlockDefinition::InitializeBlockDefs()
 		s_blockDefs[ elementIndex ].m_isVisible = blockDefBlackboard.GetValue( "isVisible", false );
 		s_blockDefs[ elementIndex ].m_isSolid = blockDefBlackboard.GetValue( "isSolid", false );
 		s_blockDefs[ elementIndex ].m_isOpaque = blockDefBlackboard.GetValue( "isOpaque", false );
-		s_blockDefs[ elementIndex ].m_indoorLighting = blockDefBlackboard.GetValue( "indoorLighting", 0.f );
+		s_blockDefs[ elementIndex ].m_indoorLighting = blockDefBlackboard.GetValue( "indoorLighting", 0 );
 		s_blockDefs[ elementIndex ].m_topSpriteCoords = blockDefBlackboard.GetValue( "topSpriteCoords", IntVec2( -1, -1 ) );
 		s_blockDefs[ elementIndex ].m_bottomSpriteCoords = blockDefBlackboard.GetValue( "bottomSpriteCoords", IntVec2( -1, -1 ) );
 		s_blockDefs[ elementIndex ].m_sideSpriteCoords = blockDefBlackboard.GetValue( "sideSpriteCoords", IntVec2( -1, -1 ) );
@@ -84,7 +84,7 @@ bool BlockDefinition::IsOpaque() const
 }
 
 //-----------------------------------------------------------------------------------------------
-float BlockDefinition::GetIndoorLighting() const
+int BlockDefinition::GetIndoorLighting() const
 {
 	return m_indoorLighting;
 }

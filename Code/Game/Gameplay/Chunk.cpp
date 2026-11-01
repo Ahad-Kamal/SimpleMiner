@@ -801,195 +801,12 @@ void Chunk::GenerateBlocks()
 		}
 	}
 
-	//
-
 	// Tell neighbors to regenerate
 	if( m_northNeighbor ) { m_northNeighbor->m_isDirty = true; }
 	if( m_eastNeighbor ) { m_eastNeighbor->m_isDirty = true; }
 	if( m_southNeighbor ) { m_southNeighbor->m_isDirty = true; }
 	if( m_westNeighbor ) { m_westNeighbor->m_isDirty = true; }
 }
-
-// Old generation
-//{
-//	/*
-	//	// Derive deterministic seeds for each noise channel
-	//	unsigned int terrainSeed = GAME_SEED;
-	//	unsigned int humiditySeed = GAME_SEED + 1;
-	//	unsigned int temperatureSeed = GAME_SEED + 2;
-	//	unsigned int hillSeed = GAME_SEED + 3;
-	//	unsigned int oceanSeed = GAME_SEED + 4;
-	//	unsigned int dirtSeed = GAME_SEED + 5;
-
-	//	// Allocate per-(x,y) maps
-	//	int heightMapXY[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	//	int dirtDepthMapXY[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	//	float humidityMapXY[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-	//	float temperatureMap[ CHUNK_SIZE_X * CHUNK_SIZE_Y ];
-
-	//	// Pass 1: compute surface & biome fields per (x,y) pillar
-	//	for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
-	//	{
-	//		for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
-	//		{
-	//			int globalX = ( m_coords.x * CHUNK_SIZE_X ) + indexX;
-	//			int globalY = ( m_coords.y * CHUNK_SIZE_Y ) + indexY;
-
-	//			float humidity = 0.5f + 0.5f * Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-	//				HUMIDITY_NOISE_SCALE, HUMIDITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,
-	//				DEFAULT_NOISE_OCTAVE_SCALE, true, humiditySeed );
-
-	//			float temperature = Get2dNoiseNegOneToOne( globalX, globalY, temperatureSeed ) * TEMPERATURE_RAW_NOISE_SCALE;
-	//			temperature += 0.5f + 0.5f * Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-	//				TEMPERATURE_NOISE_SCALE, TEMPERATURE_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,
-	//				DEFAULT_NOISE_OCTAVE_SCALE, true, temperatureSeed );
-
-	//			float rawHill = Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-	//				HILLINESS_NOISE_SCALE, HUMIDITY_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,
-	//				DEFAULT_NOISE_OCTAVE_SCALE, true, hillSeed );
-	//			float hill = SmoothStep3( RangeMap( rawHill, -1.f, 1.f, 0.f, 1.f ) );
-
-	//			float ocean = Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-	//				OCEANESS_NOISE_SCALE, OCEANESS_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,
-	//				DEFAULT_NOISE_OCTAVE_SCALE, true, oceanSeed );
-
-	//			float rawTerrain = Compute2dPerlinNoise( static_cast<float>( globalX ), static_cast<float>( globalY ),
-	//				TERRAIN_NOISE_SCALE, TERRAIN_NOISE_OCTAVES, DEFAULT_OCTAVE_PERSISTANCE,
-	//				DEFAULT_NOISE_OCTAVE_SCALE, true, terrainSeed );
-
-	//			// Base terrain height with river/hill shaping
-	//			float terrainHeightF = DEFAULT_TERRAIN_HEIGHT + ( hill *
-	//				RangeMap( fabsf( rawTerrain ), 0.f, 1.f, -RIVER_DEPTH, DEFAULT_TERRAIN_HEIGHT ) );
-
-	//			// Ocean depressions
-	//			if( ocean > OCEAN_START_THRESHOLD )
-	//			{
-	//				float oceanBlend = RangeMapClamped( ocean, OCEAN_START_THRESHOLD, OCEAN_END_THRESHOLD, 0.f, 1.f );
-	//				terrainHeightF -= Interpolate( 0.f, OCEAN_DEPTH, oceanBlend );
-	//			}
-
-	//			// Dirt layer thickness driven by noise
-	//			float dirtDepthPct = Get2dNoiseZeroToOne( globalX, globalY, dirtSeed );
-	//			float dirtDepth = MIN_DIRT_OFFSET_Z + std::round( dirtDepthPct * ( MAX_DIRT_OFFSET_Z - MIN_DIRT_OFFSET_Z ) );
-
-	//			int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
-	//			humidityMapXY[ indexXY ] = humidity;
-	//			temperatureMap[ indexXY ] = temperature;
-	//			heightMapXY[ indexXY ] = static_cast<int>( floorf( terrainHeightF ) );
-	//			dirtDepthMapXY[ indexXY ] = static_cast<int>( dirtDepth );
-	//		}
-	//	}
-
-	//	// Pass 2: assign block types for every (x,y,z)
-	//	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
-	//	{
-	//		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
-	//		{
-	//			for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
-	//			{
-	//				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
-	//				IntVec3 globalCoords = GetGlobalCoords( m_coords, localCoords );
-	//				int index = LocalCoordsToIndex( localCoords );
-	//				int indexXY = ( indexY * CHUNK_SIZE_X ) + indexX;
-	//				BlockType type = BlockType::AIR;
-	//				Block& currentBlock = m_blocks[ index ];
-
-	//				float humidity = humidityMapXY[ indexXY ];
-	//				float temperature = temperatureMap[ indexXY ];
-	//				int terrainHeight = heightMapXY[ indexXY ];
-	//				int dirtDepth = dirtDepthMapXY[ indexXY ];
-
-	//				// Temperature-driven ice ceiling depth
-	//				int iceDepth = static_cast<int>( DEFAULT_TERRAIN_HEIGHT - floorf( RangeMapClamped(
-	//					temperature, ICE_TEMPERATURE_MAX, ICE_TEMPERATURE_MIN, ICE_DEPTH_MIN, ICE_DEPTH_MAX ) ) );
-
-	//				// Water and ice between surface and sea level
-	//				if( globalCoords.z > terrainHeight && globalCoords.z < SEA_LEVEL_Z )
-	//				{
-	//					type = BlockType::WATER;
-	//					if( temperature < 0.38f && globalCoords.z > iceDepth )
-	//					{
-	//						type = BlockType::ICE;
-	//					}
-
-	//					currentBlock.m_type = type;
-	//				}
-
-	//				// Surface block (grass vs sand by humidity and elevation)
-	//				if( globalCoords.z == terrainHeight )
-	//				{
-	//					type = BlockType::GRASS;
-	//					if( humidity < MIN_SAND_HUMIDITY )
-	//					{
-	//						type = BlockType::SAND;
-	//					}
-	//					if( humidity < MAX_SAND_HUMIDITY && terrainHeight <= DEFAULT_TERRAIN_HEIGHT )
-	//					{
-	//						type = BlockType::SAND;
-	//					}
-
-	//					currentBlock.m_type = type;
-	//				}
-
-	//				// Subsurface: dirt or sand cap above stone/ores
-	//				int dirtTopZ = terrainHeight - dirtDepth;
-	//				int sandTopZ = terrainHeight - static_cast<int>( floorf( RangeMapClamped(
-	//					humidity, MIN_SAND_DEPTH_HUMIDITY, MAX_SAND_HUMIDITY, SAND_DEPTH_MIN, SAND_DEPTH_MAX ) ) );
-
-	//				if( globalCoords.z < terrainHeight && globalCoords.z >= dirtTopZ )
-	//				{
-	//					type = BlockType::DIRT;
-	//					if( globalCoords.z > sandTopZ )
-	//					{
-	//						type = BlockType::SAND;
-	//					}
-
-	//					currentBlock.m_type = type;
-	//				}
-
-	//				// Deep underground: special layers, lava/obsidian, ores, stone
-	//				if( globalCoords.z < dirtTopZ )
-	//				{
-	//					if( globalCoords.z == OBSIDIAN_Z )
-	//					{
-	//						type = BlockType::OBSIDIAN;
-	//					}
-	//					else if( globalCoords.z == LAVA_Z )
-	//					{
-	//						type = BlockType::LAVA;
-	//					}
-	//					else
-	//					{
-	//						float oreNoise = Get3dNoiseZeroToOne( globalCoords.x, globalCoords.y, globalCoords.z );
-	//						if( oreNoise < DIAMOND_CHANCE )
-	//						{
-	//							type = BlockType::DIAMOND;
-	//						}
-	//						else if( oreNoise < GOLD_CHANCE )
-	//						{
-	//							type = BlockType::GOLD;
-	//						}
-	//						else if( oreNoise < IRON_CHANCE )
-	//						{
-	//							type = BlockType::IRON;
-	//						}
-	//						else if( oreNoise < COAL_CHANCE )
-	//						{
-	//							type = BlockType::COAL;
-	//						}
-	//						else
-	//						{
-	//							type = BlockType::STONE;
-	//						}
-	//					}
-
-	//					currentBlock.m_type = type;
-	//				}
-	//			}
-	//		}
-	//	}
-	//	*/
-//}
 
 //-----------------------------------------------------------------------------------------------
 void Chunk::InitializeLighting()
@@ -1031,6 +848,48 @@ void Chunk::InitializeLighting()
 				int index = LocalCoordsToIndex( localCoords );
 				Block& currentBlock = m_blocks[ index ];
 				BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( currentBlock.m_type );
+
+				if( blockDef.IsOpaque() )
+				{
+					break;
+				}
+
+				BlockIterator blockIter = BlockIterator( this, index );
+				currentBlock.SetOutdoorLighting( 15 );
+				
+				BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
+				BlockIterator eastNeighbor = blockIter.GetEastNeighbor();
+				BlockIterator westNeighbor = blockIter.GetWestNeighbor();
+				BlockIterator southNeighbor = blockIter.GetSouthNeighbor();
+
+				m_owner->MarkLightingDirtyIfNotOpaque( northNeighbor );
+				m_owner->MarkLightingDirtyIfNotOpaque( eastNeighbor );
+				m_owner->MarkLightingDirtyIfNotOpaque( westNeighbor );
+				m_owner->MarkLightingDirtyIfNotOpaque( southNeighbor );
+			}
+		}
+	}
+
+	// Check for emitting block pass
+	for( int indexZ = 0; indexZ < CHUNK_SIZE_Z; indexZ++ )
+	{
+		for( int indexY = 0; indexY < CHUNK_SIZE_Y; indexY++ )
+		{
+			for( int indexX = 0; indexX < CHUNK_SIZE_X; indexX++ )
+			{
+				IntVec3 localCoords = IntVec3( indexX, indexY, indexZ );
+				Vec3 globalCoords = Vec3( GetGlobalCoords( m_coords, localCoords ) );
+
+				int index = LocalCoordsToIndex( localCoords );
+				Block& currentBlock = m_blocks[ index ];
+				BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( currentBlock.m_type );
+
+				if( blockDef.GetIndoorLighting() > 0 )
+				{
+					currentBlock.SetIsLightDirty( true );
+				}
+
+				currentBlock.SetFlagsBasedOnType();
 			}
 		}
 	}

@@ -16,7 +16,7 @@ public:
 	bool IsVisible() const;
 	bool IsSolid() const;
 	bool IsOpaque() const;
-	float GetIndoorLighting() const;
+	int GetIndoorLighting() const;
 	AABB2 GetTopUVs() const;
 	AABB2 GetBottomUVs() const;
 	AABB2 GetSideUVs() const;
@@ -34,7 +34,7 @@ private:
 	bool m_isVisible = false;
 	bool m_isSolid = false;
 	bool m_isOpaque = false;
-	float m_indoorLighting = 0;
+	int m_indoorLighting = 0;
 
 	IntVec2 m_topSpriteCoords;
 	IntVec2 m_bottomSpriteCoords;
