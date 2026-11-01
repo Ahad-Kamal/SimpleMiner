@@ -147,6 +147,7 @@ void World::Update( float deltaSeconds )
 	}
 
 	ActivateCompletedChunks();
+	ProcessDirtyLighting();
 
 	m_player->Update( deltaSeconds );
 }
@@ -471,4 +472,192 @@ unsigned int World::CalculateTotalChunkIndices()
 	}
 
 	return totalIndices;
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::ProcessDirtyLighting()
+{
+	while( !m_dirtyBlocks.empty() )
+	{
+		ProcessNextDirtyLightBlock();
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::ProcessNextDirtyLightBlock()
+{
+	BlockIterator blockIter = m_dirtyBlocks.front();
+	m_dirtyBlocks.pop_front();
+
+	// Check if the block iter is valid
+	if( !blockIter.IsValid() )
+	{
+		return;
+	}
+	Block* block = blockIter.GetBlock();
+
+	// Get Neighbors
+	BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
+	BlockIterator eastNeighbor = blockIter.GetEastNeighbor();
+	BlockIterator southNeighbor = blockIter.GetSouthNeighbor();
+	BlockIterator westNeighbor = blockIter.GetWestNeighbor();
+	BlockIterator aboveNeighbor = blockIter.GetAboveNeighbor();
+	BlockIterator belowNeighbor = blockIter.GetBelowNeighbor();
+
+	// Compute Light Value
+	unsigned int outdoorLightValue = block->GetIsSky() ? 15 : 0;
+	unsigned int indoorLightValue = 0;
+
+	if( northNeighbor.IsValid() )
+	{
+		unsigned int northOutdoorLight = northNeighbor.GetBlock()->GetOutdoorLighting();
+		if( outdoorLightValue < northOutdoorLight )
+		{
+			outdoorLightValue = northOutdoorLight - 1;
+		}
+		unsigned int northIndoorLight = northNeighbor.GetBlock()->GetIndoorLighting();
+		if( indoorLightValue < northIndoorLight )
+		{
+			indoorLightValue = northIndoorLight -1;
+		}
+	}
+	if( eastNeighbor.IsValid() )
+	{
+		unsigned int eastOutdoorLight = eastNeighbor.GetBlock()->GetOutdoorLighting();
+		if( outdoorLightValue < eastOutdoorLight )
+		{
+			outdoorLightValue = eastOutdoorLight - 1;
+		}
+		unsigned int eastIndoorLight = eastNeighbor.GetBlock()->GetIndoorLighting();
+		if( indoorLightValue < eastIndoorLight )
+		{
+			indoorLightValue = eastIndoorLight - 1;
+		}
+	}
+	if( southNeighbor.IsValid() )
+	{
+		unsigned int southOutdoorLight = southNeighbor.GetBlock()->GetOutdoorLighting();
+		if( outdoorLightValue < southOutdoorLight )
+		{
+			outdoorLightValue = southOutdoorLight - 1;
+		}
+		unsigned int southIndoorLight = southNeighbor.GetBlock()->GetIndoorLighting();
+		if( indoorLightValue < southIndoorLight )
+		{
+			indoorLightValue = southIndoorLight - 1;
+		}
+	}
+	if( westNeighbor.IsValid() )
+	{
+		unsigned int westOutdoorLight = westNeighbor.GetBlock()->GetOutdoorLighting();
+		if( outdoorLightValue < westOutdoorLight )
+		{
+			outdoorLightValue = westOutdoorLight - 1;
+		}
+		unsigned int westIndoorLight = westNeighbor.GetBlock()->GetIndoorLighting();
+		if( indoorLightValue < westIndoorLight )
+		{
+			indoorLightValue = westIndoorLight - 1;
+		}
+	}
+	if( aboveNeighbor.IsValid() )
+	{
+		unsigned int aboveOutdoorLight = aboveNeighbor.GetBlock()->GetOutdoorLighting();
+		if( outdoorLightValue < aboveOutdoorLight )
+		{
+			outdoorLightValue = aboveOutdoorLight - 1;
+		}
+		unsigned int aboveIndoorLight = aboveNeighbor.GetBlock()->GetIndoorLighting();
+		if( indoorLightValue < aboveIndoorLight )
+		{
+			indoorLightValue = aboveIndoorLight - 1;
+		}
+	}
+	if( belowNeighbor.IsValid() )
+	{
+		unsigned int belowOutdoorLight = belowNeighbor.GetBlock()->GetOutdoorLighting();
+		if( outdoorLightValue < belowOutdoorLight )
+		{
+			outdoorLightValue = belowOutdoorLight - 1;
+		}
+		unsigned int belowIndoorLight = belowNeighbor.GetBlock()->GetIndoorLighting();
+		if( indoorLightValue < belowIndoorLight )
+		{
+			indoorLightValue = belowIndoorLight - 1;
+		}
+	}
+
+	// Mark this block as clean and add neighbors to cue, if necessary
+	unsigned int oldOutdoorValue = block->GetOutdoorLighting();
+	unsigned int oldIndoorValue = block->GetIndoorLighting();
+
+	block->SetIsLightDirty( false );
+	if( outdoorLightValue != oldOutdoorValue || indoorLightValue != oldIndoorValue )
+	{
+		MarkLightingDirtyIfNotOpaque( northNeighbor );
+		MarkLightingDirtyIfNotOpaque( eastNeighbor );
+		MarkLightingDirtyIfNotOpaque( southNeighbor );
+		MarkLightingDirtyIfNotOpaque( westNeighbor );
+		MarkLightingDirtyIfNotOpaque( aboveNeighbor );
+		MarkLightingDirtyIfNotOpaque( belowNeighbor );
+	}
+
+	block->SetOutdoorLighting( outdoorLightValue );
+	block->SetIndoorLighting( indoorLightValue );
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::MarkLightingDirty( BlockIterator blockIter )
+{
+	if( !blockIter.IsValid() )
+	{
+		return;
+	}
+
+	Block* block = blockIter.GetBlock();
+	if( block->GetIsLightDirty() )
+	{
+		return;
+	}
+
+	m_dirtyBlocks.push_back( blockIter );
+	block->SetIsLightDirty( true );
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::UndirtyAllBlocksInChunk( Chunk* chunk )
+{
+	auto iter = m_dirtyBlocks.begin();
+	while( iter != m_dirtyBlocks.end() )
+	{
+		if( iter->m_chunk == chunk )
+		{
+			iter = m_dirtyBlocks.erase( iter );
+		}
+		else
+		{
+			iter++;
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::MarkLightingDirtyIfNotOpaque( BlockIterator blockIter )
+{
+	if( !blockIter.IsValid() )
+	{
+		return;
+	}
+
+	Block* block = blockIter.GetBlock();
+	if( block->GetIsLightDirty() )
+	{
+		return;
+	}
+
+	if( !block->GetIsFullOpaque() )
+	{
+		m_dirtyBlocks.push_back( blockIter );
+		block->SetIsLightDirty( true );
+	}
 }

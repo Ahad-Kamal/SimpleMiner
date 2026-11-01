@@ -60,6 +60,7 @@ public:
 	void LoadChunk();
 
 	void GenerateBlocks();
+	void InitializeLighting();
 
 	// Chunk generation helper functions
 	void AddTreeIfAble( Vec2 globalCoords, BiomeType biome, int index );

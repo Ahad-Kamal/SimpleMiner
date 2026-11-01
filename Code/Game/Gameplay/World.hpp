@@ -1,7 +1,8 @@
 #pragma once
 #include "Game/Gameplay/Chunk.hpp"
+#include "Game/Framework/BlockIterator.hpp"
 #include <unordered_map>
-#include <unordered_set>
+#include <deque>
 
 
 //-----------------------------------------------------------------------------------------------
@@ -10,6 +11,7 @@ class Player;
 
 //-----------------------------------------------------------------------------------------------
 typedef std::unordered_map<IntVec2, Chunk*> ChunkMap;
+typedef std::deque<BlockIterator> BlockIterDeque;
 
 namespace std
 {
@@ -52,13 +54,19 @@ public:
 	unsigned int CalculateTotalChunkVertices();
 	unsigned int CalculateTotalChunkIndices();
 
+	void ProcessDirtyLighting();
+	void ProcessNextDirtyLightBlock();
+	void MarkLightingDirty( BlockIterator blockIter );
+	void UndirtyAllBlocksInChunk( Chunk* chunk );
+	void MarkLightingDirtyIfNotOpaque( BlockIterator blockIter );
+
 private:
 	void AddDebugForChunk( IntVec2 chunkCoord );
 	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
 
 public:
-	//ChunkMap m_chunks;
 	ChunkMap m_activeChunks;
+	BlockIterDeque m_dirtyBlocks;
 	Texture* m_chunkTexture = nullptr;
 	Player* m_player = nullptr;	
 };

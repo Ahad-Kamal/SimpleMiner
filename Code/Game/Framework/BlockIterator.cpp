@@ -147,5 +147,5 @@ BlockIterator BlockIterator::GetBelowNeighbor()
 //-----------------------------------------------------------------------------------------------
 bool BlockIterator::IsValid()
 {
-	return ( m_chunk && m_blockIndex != -1 );
+	return ( m_chunk && m_blockIndex != -1 && !m_chunk->m_blocks.empty() );
 }

@@ -116,7 +116,7 @@ public:
 public:
 	BlockType m_type = BlockType::AIR;
 	uint8_t m_lightInfluence = 0;
-	uint8_t m_bitFlag = BLOCK_BIT_MASK_IS_SKY;
+	uint8_t m_bitFlag = 0;
 };
 
 //-----------------------------------------------------------------------------------------------

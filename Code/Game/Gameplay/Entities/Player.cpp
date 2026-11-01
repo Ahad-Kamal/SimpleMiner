@@ -61,6 +61,7 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 //-----------------------------------------------------------------------------------------------
 void Player::Render() const
 {
+	g_engine->m_render->BindDefaultShader();
 	g_engine->m_render->RenderSetup();
 	g_engine->m_render->ChangeDepthMode( DepthMode::READ_ONLY_ALWAYS );
 	g_engine->m_render->DrawVertexArray( m_debugVertices );
