@@ -315,3 +315,8 @@ void Player::ControllerControls( float deltaSeconds )
 	}
 }
 
+//-----------------------------------------------------------------------------------------------
+BlockType Player::GetBlockType() const
+{
+	return m_blockToAdd;
+}

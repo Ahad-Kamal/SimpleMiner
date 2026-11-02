@@ -25,6 +25,8 @@ public:
 	void KeyboardControls( float deltaSeconds );
 	void ControllerControls( float deltaSeconds );
 
+	BlockType GetBlockType() const;
+
 private:
 	VertexList m_debugVertices;
 	World* m_owner;

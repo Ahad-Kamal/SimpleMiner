@@ -4,6 +4,7 @@
 #include "Game/Gameplay/Entities/Prop.hpp"
 #include "Game/Gameplay/Definitions/BlockDefinition.hpp"
 #include "Game/Gameplay/World.hpp"
+#include "Game/Gameplay/Block.hpp"
 #include "Game/Framework/App.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/VertexUtils.hpp"
@@ -237,11 +238,18 @@ void Game::UpdateEntities( float deltaSeconds )
 	}
 	else
 	{
-		AABB2 positionBox = AABB2( 162.f, 784.f, 800.f, 799.f );
-		std::string positionText = Stringf( "Remove Blocks with LMB, Add with RMB" );
-		DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+		AABB2 controlBox = AABB2( 162.f, 784.f, 800.f, 799.f );
+		std::string controlText = Stringf( "Remove Blocks with LMB, Add with RMB" );
+		DebugAddScreenText( controlText, controlBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
-		AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
+		AABB2 blockBox = AABB2( 162.f, 765.f, 1600.f, 780.f );
+		BlockType blockType = m_world->m_player->GetBlockType();
+		BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( blockType );
+		std::string typeText = "Current Block Type: " + blockDef.GetName() + "; [1] Glowstone, [2] Cobblestone, [3] ChiseledBrick";
+		std::string blockText = Stringf( typeText.c_str() );
+		DebugAddScreenText( blockText, blockBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+
+		AABB2 chunkBox = AABB2( 162.f, 740.f, 800.f, 764.f );
 		std::string chunkText = Stringf( "Active Chunks: %d", m_world->m_activeChunks.size() );
 		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
