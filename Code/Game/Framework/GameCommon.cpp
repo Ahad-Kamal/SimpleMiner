@@ -30,13 +30,13 @@ void DeleteWorldCBO()
 }
 
 //-----------------------------------------------------------------------------------------------
-void SetWorldConstants( Vec3 cameraPosition )
+void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Vec4 const& skyColor )
 {
 	WorldConstants worldConstants;
 	worldConstants.c_cameraPosition = cameraPosition;
 	worldConstants.c_indoorLightColor = Vec4( 255, 230, 204, 255 ).ConvertFromColor();
-	worldConstants.c_outdoorLightColor = Vec4( 255, 255, 255, 255 ).ConvertFromColor();
-	worldConstants.c_skyColor = Vec4( 200, 230, 255, 255 ).ConvertFromColor();
+	worldConstants.c_outdoorLightColor = outdoorColor;
+	worldConstants.c_skyColor = skyColor;
 	worldConstants.c_maxFogDistance = CHUNK_ACTIVATION_RANGE - ( 2 * CHUNK_SIZE_X );
 	worldConstants.c_minFogDistance = worldConstants.c_maxFogDistance * 0.5f;
 	worldConstants.c_maxFogPercert = 1.f;

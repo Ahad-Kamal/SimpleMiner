@@ -6,6 +6,7 @@
 #include "Engine/Math/FloatRange.hpp"
 #include "Engine/Math/Vec4.hpp"
 #include "Engine/Math/RaycastUtils.hpp"
+#include "Engine/Core/Rgba8.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -88,6 +89,13 @@ constexpr float WORLD_CENTER_Z = WORLD_SIZE_Z / 2.f;
 constexpr float SCREEN_CENTER_X = SCREEN_SIZE_X / 2.f;
 constexpr float SCREEN_CENTER_Y = SCREEN_SIZE_Y / 2.f;
 constexpr float DEBUG_LINE_THICKNESS = 0.2f;
+
+//-----------------------------------------------------------------------------------------------
+constexpr float WORLD_TIME_SCALE = 500.0f;
+static const Rgba8 DAY_COLOR = Rgba8( 200, 230, 255 );
+static const Rgba8 NIGHT_COLOR = Rgba8( 20, 20, 40 );
+static const Rgba8 DAY_FOG_COLOR = Rgba8( 255, 255, 255 );
+static const Rgba8 NIGHT_FOG_COLOR = Rgba8( 50, 50, 100 );
 
 //-----------------------------------------------------------------------------------------------
 constexpr int CHUNK_BITS_X = 4;
@@ -231,7 +239,7 @@ extern SoundID audio_testSound;
 void CreateSounds();
 void CreateWorldCBO();
 void DeleteWorldCBO();
-void SetWorldConstants( Vec3 cameraPosition );
+void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Vec4 const& skyColor );
 
 //-----------------------------------------------------------------------------------------------
 int LocalCoordsToIndex( IntVec3 const& localCoords );

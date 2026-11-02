@@ -1,6 +1,7 @@
 #include "Game/Gameplay/World.hpp"
 #include "Game/Gameplay/Game.hpp"
 #include "Game/Gameplay/Entities/Player.hpp"
+#include "Game/Framework/App.hpp"
 #include "Game/Framework/GameCommon.hpp"
 #include "Game/Framework/BlockIterator.hpp"
 #include "Engine/Core/Engine.hpp"
@@ -98,11 +99,16 @@ World::World()
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 
 	m_activeChunks.reserve( MAX_ACTIVE_CHUNKS );
+
+	m_worldClock = new Clock( Clock::GetSystemClock() );
 }
 
 //-----------------------------------------------------------------------------------------------
 World::~World()
 {
+	delete m_worldClock;
+	m_worldClock = nullptr;
+
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		delete chunk;
@@ -113,6 +119,16 @@ World::~World()
 //-----------------------------------------------------------------------------------------------
 void World::Update( float deltaSeconds )
 {	
+	// Set Time Scale
+	float acceleration = 1.0f;
+	if( g_engine->m_input->IsKeyDown( 'Y' ) )
+	{
+		acceleration = 100.0f;
+	}
+	float worldTimeScale = acceleration * WORLD_TIME_SCALE / ( 60.0f * 60.0f * 24.0f );
+	m_worldClock->SetTimeScale( worldTimeScale );
+
+	// Update Chunks
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		chunk->Update();
@@ -153,7 +169,28 @@ void World::Update( float deltaSeconds )
 	m_player->Update( deltaSeconds );
 	ProcessDirtyLighting();
 
-	SetWorldConstants( g_game->m_worldCamera->GetPosition() );
+	float timeOfDay = GetTimeOfDay();
+	float dayPercent = 0.f;
+	if( timeOfDay >= 0.25f && timeOfDay < 0.375f )
+	{
+		dayPercent = RangeMapClamped( timeOfDay, 0.25f, 0.375f, 0.0f, 1.0f );
+	}
+	else if( timeOfDay >= 0.375f && timeOfDay <= 0.625f )
+	{
+		dayPercent = 1.0f;
+	}
+	else if( timeOfDay > 0.625f && timeOfDay <= 0.75f )
+	{
+		dayPercent = RangeMapClamped( timeOfDay, 0.625f, 0.75f, 1.0f, 0.0f );
+	}
+
+	g_app->m_clearColor = Rgba8::InterpolateValues( NIGHT_COLOR, DAY_COLOR, dayPercent );
+	Rgba8 fogColor = Rgba8::InterpolateValues( NIGHT_FOG_COLOR, DAY_FOG_COLOR, dayPercent );
+
+	Vec4 skyColor = Vec4( g_app->m_clearColor );
+	Vec4 dayColor = Vec4( fogColor );
+
+	SetWorldConstants( g_game->m_worldCamera->GetPosition(), dayColor, skyColor );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -790,9 +827,15 @@ GameRaycastResult World::RaycastVsWorld( Vec3 const& rayStartPos, Vec3 const& ra
 //-----------------------------------------------------------------------------------------------
 bool World::IsPointInSolid( IntVec3 const& globalCoords )
 {
+	if( globalCoords.z > CHUNK_SIZE_Z )
+	{
+		return false;
+	}
+
 	IntVec3 chunkCoords = GetChunkCoords( globalCoords );
 
-	if( m_activeChunks.find( chunkCoords ) == m_activeChunks.end() )
+	auto chunkIter = m_activeChunks.find( chunkCoords );
+	if( chunkIter == m_activeChunks.end() )
 	{
 		return false;
 	}
@@ -800,7 +843,7 @@ bool World::IsPointInSolid( IntVec3 const& globalCoords )
 	IntVec3 localCoords = GlobalCoordsToLocalCoords( globalCoords );
 	int index = LocalCoordsToIndex( localCoords );
 
-	Chunk* chunk = m_activeChunks[ chunkCoords ];
+	Chunk* chunk = chunkIter->second;
 	BlockIterator blockIter = BlockIterator( chunk, index );
 
 	if( !blockIter.IsValid() )
@@ -809,10 +852,30 @@ bool World::IsPointInSolid( IntVec3 const& globalCoords )
 	}
 
 	Block* block = blockIter.GetBlock();
-	if( static_cast<int>( block->m_type ) > static_cast<int>( BlockType::NUM_BLOCK_TYPES ) )
+	if( !block )
+	{
+		return false;
+	}
+
+	if( static_cast<int>( block->m_type ) >= static_cast<int>( BlockType::NUM_BLOCK_TYPES ) )
 	{
 		return false;
 	}
 
 	return blockIter.GetBlock()->GetIsSolid();
+}
+
+//-----------------------------------------------------------------------------------------------
+float World::GetTime()
+{
+	float time = static_cast<float>( m_worldClock->GetTotalSeconds() );
+	return time;
+}
+
+//-----------------------------------------------------------------------------------------------
+float World::GetTimeOfDay()
+{
+	float currentTime = GetTime();
+	float timeOfDay = currentTime - floorf( currentTime );
+	return timeOfDay;
 }

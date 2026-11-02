@@ -2,6 +2,7 @@
 #include "Game/Gameplay/Chunk.hpp"
 #include "Game/Framework/BlockIterator.hpp"
 #include "Game/Framework/GameCommon.hpp"
+#include "Engine/Core/Clock.hpp"
 #include <unordered_map>
 #include <deque>
 
@@ -64,6 +65,9 @@ public:
 	GameRaycastResult RaycastVsWorld( Vec3 const& rayStartPos, Vec3 const& rayFwdNormal, float rayMaxLength );
 	bool IsPointInSolid( IntVec3 const& globalCoords );
 
+	float GetTime();
+	float GetTimeOfDay();
+
 private:
 	void AddDebugForChunk( IntVec2 chunkCoord );
 	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
@@ -73,4 +77,7 @@ public:
 	BlockIterDeque m_dirtyBlocks;
 	Texture* m_chunkTexture = nullptr;
 	Player* m_player = nullptr;	
+
+private:
+	Clock* m_worldClock;
 };
