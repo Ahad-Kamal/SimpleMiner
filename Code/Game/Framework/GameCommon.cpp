@@ -34,9 +34,9 @@ void SetWorldConstants( Vec3 cameraPosition )
 {
 	WorldConstants worldConstants;
 	worldConstants.c_cameraPosition = cameraPosition;
-	worldConstants.c_indoorLightColor = Vec4( 255, 230, 204, 255 );
-	worldConstants.c_outdoorLightColor = Vec4( 255, 255, 255, 255 );
-	worldConstants.c_skyColor = Vec4( 0, 0, 0, 255 );
+	worldConstants.c_indoorLightColor = Vec4( 255, 230, 204, 255 ).ConvertFromColor();
+	worldConstants.c_outdoorLightColor = Vec4( 255, 255, 255, 255 ).ConvertFromColor();
+	worldConstants.c_skyColor = Vec4( 200, 230, 255, 255 ).ConvertFromColor();
 	worldConstants.c_maxFogDistance = CHUNK_ACTIVATION_RANGE - ( 2 * CHUNK_SIZE_X );
 	worldConstants.c_minFogDistance = worldConstants.c_maxFogDistance * 0.5f;
 	worldConstants.c_maxFogPercert = 1.f;

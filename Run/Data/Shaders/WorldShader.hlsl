@@ -33,6 +33,20 @@ cbuffer ModelConstants : register(b3)
 };
 
 //------------------------------------------------------------------------------------------------
+cbuffer WorldConstants : register( b8 )
+{
+    float3 CameraPosition;
+    float padding;
+    float4 IndoorLightColor;
+    float4 OutdoorLightColor;
+    float4 SkyColor;
+    float MinFogDistance;
+    float MaxFogDistance;
+    float MinFogPercent;
+    float MaxFogPercent;
+};
+
+//------------------------------------------------------------------------------------------------
 Texture2D diffuseTexture : register(t0);
 
 //------------------------------------------------------------------------------------------------
@@ -60,15 +74,20 @@ float4 PixelMain( PixelInput input ) : SV_Target0
 {
 	float4 textureColor = diffuseTexture.Sample( diffuseSampler, input.uv );
 	float4 modelColor = ModelColor;
-	float4 faceLightColor = input.color.bbbb;
-	float4 baseColor = textureColor * modelColor * faceLightColor;
+	float4 baseColor = textureColor * modelColor;
 	
+	float4 faceLightColor = input.color.bbbb;
 	float4 outdoorLightColor = input.color.rrrr;
 	float4 indoorLightColor = input.color.gggg;
 	float4 lightColor = faceLightColor * ( 1.f - ( 1.f - indoorLightColor ) * ( 1.f - outdoorLightColor ) );
 	float4 litColor = baseColor * float4( lightColor.rgb, 1.f );
 	
-	float4 color = litColor;
+    float distance = length( CameraPosition - input.worldPosition.xyz );
+    float fogPercent = ( distance - MinFogDistance ) / ( MaxFogDistance - MinFogDistance );
+    fogPercent = clamp( fogPercent, MinFogPercent, MaxFogPercent );
+	
+    float4 color = lerp( litColor, SkyColor, fogPercent );
+	//float4 color = litColor;
 	
 	clip( color.a - 0.01f );
 	return float4( color );
