@@ -1,9 +1,11 @@
 #pragma once
+#include "Game/Framework/BlockIterator.hpp"
 #include "Engine/Audio/AudioSystem.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/IntVec3.hpp"
 #include "Engine/Math/FloatRange.hpp"
 #include "Engine/Math/Vec4.hpp"
+#include "Engine/Math/RaycastUtils.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -60,6 +62,17 @@ enum GameState
 };
 
 //-----------------------------------------------------------------------------------------------
+struct GameRaycastResult : public RaycastResult3D
+{
+	BlockIterator m_blockIter;
+
+	void operator=( RaycastResult3D const& raycastResult )
+	{
+		RaycastResult3D::operator=( raycastResult );
+	}
+};
+
+//-----------------------------------------------------------------------------------------------
 constexpr char FUNCTION_KEY_1 = 'p';
 constexpr char FUNCTION_KEY_8 = 'w';
 constexpr float WORLD_SIZE_X = 2.f;
@@ -95,8 +108,8 @@ constexpr int CHUNK_ACTIVATION_RANGE = 320;
 constexpr int CHUNK_DEACTIVATION_RANGE = CHUNK_ACTIVATION_RANGE + CHUNK_SIZE_X + CHUNK_SIZE_Y;
 constexpr int CHUNK_ACTIVATION_RADIUS_X = 1 + ( CHUNK_ACTIVATION_RANGE / CHUNK_SIZE_X );
 constexpr int CHUNK_ACTIVATION_RADIUS_Y = 1 + ( CHUNK_ACTIVATION_RANGE / CHUNK_SIZE_Y );
-constexpr int MAX_ACTIVE_CHUNKS = ( 2 * CHUNK_ACTIVATION_RADIUS_X ) * ( 2 * CHUNK_ACTIVATION_RADIUS_Y );
-//constexpr int MAX_ACTIVE_CHUNKS = 1000;
+//constexpr int MAX_ACTIVE_CHUNKS = ( 2 * CHUNK_ACTIVATION_RADIUS_X ) * ( 2 * CHUNK_ACTIVATION_RADIUS_Y );
+constexpr int MAX_ACTIVE_CHUNKS = 1000;
 
 constexpr int CHUNK_VERTEX_RESERVE_SIZE = 50000;
 constexpr int CHUNK_INDEX_RESERVE_SIZE = 75000;

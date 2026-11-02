@@ -1,6 +1,7 @@
 #pragma once
 #include "Game/Gameplay/Chunk.hpp"
 #include "Game/Framework/BlockIterator.hpp"
+#include "Game/Framework/GameCommon.hpp"
 #include <unordered_map>
 #include <deque>
 
@@ -59,6 +60,9 @@ public:
 	void MarkLightingDirty( BlockIterator blockIter );
 	void UndirtyAllBlocksInChunk( Chunk* chunk );
 	void MarkLightingDirtyIfNotOpaque( BlockIterator blockIter );
+
+	GameRaycastResult RaycastVsWorld( Vec3 const& rayStartPos, Vec3 const& rayFwdNormal, float rayMaxLength );
+	bool IsPointInSolid( IntVec3 const& globalCoords );
 
 private:
 	void AddDebugForChunk( IntVec2 chunkCoord );

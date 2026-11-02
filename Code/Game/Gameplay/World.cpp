@@ -159,6 +159,8 @@ void World::Update( float deltaSeconds )
 //-----------------------------------------------------------------------------------------------
 void World::Render() const
 {
+	Shader* worldShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/WorldShader", VertexType::VERTEX_PCUTBN );
+	g_engine->m_render->BindShader( worldShader );
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		chunk->Render();
@@ -201,18 +203,18 @@ void World::CreateChunkJob( IntVec2 chunkCoord )
 	Chunk* newChunk = new Chunk( chunkCoord, this, false );
 	m_activeChunks.emplace( newChunk->m_coords, newChunk );
 
-	std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", chunkCoord.x, chunkCoord.y );
-	if( FileExists( fileName ) )
-	{
-		LoadChunkJob* newChunkJob = new LoadChunkJob( newChunk );
-		g_engine->m_jobSys->AddJob( newChunkJob );
-	}
-	else
-	{
+	//std::string fileName = Stringf( "Saves/Chunk(%i,%i).chunk", chunkCoord.x, chunkCoord.y );
+	//if( FileExists( fileName ) )
+	//{
+	//	LoadChunkJob* newChunkJob = new LoadChunkJob( newChunk );
+	//	g_engine->m_jobSys->AddJob( newChunkJob );
+	//}
+	//else
+	//{
 		GenerateChunkJob* newChunkJob = new GenerateChunkJob( newChunk );
 		newChunkJob->m_chunk = newChunk;
 		g_engine->m_jobSys->AddJob( newChunkJob );
-	}
+	//}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -672,4 +674,145 @@ void World::MarkLightingDirtyIfNotOpaque( BlockIterator blockIter )
 		m_dirtyBlocks.push_back( blockIter );
 		block->SetIsLightDirty( true );
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+GameRaycastResult World::RaycastVsWorld( Vec3 const& rayStartPos, Vec3 const& rayFwdNormal, float rayMaxLength )
+{
+	GameRaycastResult raycast;
+	raycast.m_rayStartPos = rayStartPos;
+	raycast.m_rayFwdNormal = rayFwdNormal;
+	raycast.m_rayMaxLength = rayMaxLength;
+
+	// Direction should be normalized so distance represents world units.
+	if( IsPointInSolid( IntVec3( RoundDownToInt( rayStartPos.x ),	RoundDownToInt( rayStartPos.y ), RoundDownToInt( rayStartPos.z ) ) ) )
+	{
+		raycast.m_didImpact = true;
+		raycast.m_implactDist = 0.f;
+		raycast.m_impactPos = rayStartPos;
+		raycast.m_impactNormal = rayFwdNormal * -1.f;
+		return raycast;
+	}
+
+	// Starting voxel
+	int tileX = RoundDownToInt( rayStartPos.x );
+	int tileY = RoundDownToInt( rayStartPos.y );
+	int tileZ = RoundDownToInt( rayStartPos.z );
+
+	// X traversal
+	int tileStepDirectionX = ( rayFwdNormal.x < 0.f ) ? -1 : 1;
+	float fwdDistPerXCrossing = ( rayFwdNormal.x != 0.f ) ? 1.f / fabsf( rayFwdNormal.x ) : FLT_MAX;
+	float xAtFirstXCrossing = static_cast<float>( tileX + ( tileStepDirectionX + 1 ) / 2 );
+	float fwdDistAtNextXCrossing = fabsf( xAtFirstXCrossing - rayStartPos.x ) * fwdDistPerXCrossing;
+
+	// Y traversal
+	int tileStepDirectionY = ( rayFwdNormal.y < 0.f ) ? -1 : 1;
+	float fwdDistPerYCrossing = ( rayFwdNormal.y != 0.f ) ? 1.f / fabsf( rayFwdNormal.y ) : FLT_MAX;
+	float yAtFirstYCrossing = static_cast<float>( tileY + ( tileStepDirectionY + 1 ) / 2 );
+	float fwdDistAtNextYCrossing = fabsf( yAtFirstYCrossing - rayStartPos.y ) * fwdDistPerYCrossing;
+
+	// Z traversal
+	int tileStepDirectionZ = ( rayFwdNormal.z < 0.f ) ? -1 : 1;
+	float fwdDistPerZCrossing = ( rayFwdNormal.z != 0.f ) ? 1.f / fabsf( rayFwdNormal.z ) : FLT_MAX;
+	float zAtFirstZCrossing = static_cast<float>( tileZ + ( tileStepDirectionZ + 1 ) / 2 );
+	float fwdDistAtNextZCrossing = fabsf( zAtFirstZCrossing - rayStartPos.z ) * fwdDistPerZCrossing;
+
+	// Traverse voxels
+	while( true )
+	{
+		float fwdDistAtNextCrossing = fwdDistAtNextXCrossing;
+
+		if( fwdDistAtNextYCrossing < fwdDistAtNextCrossing )
+		{
+			fwdDistAtNextCrossing = fwdDistAtNextYCrossing;
+		}
+
+		if( fwdDistAtNextZCrossing < fwdDistAtNextCrossing )
+		{
+			fwdDistAtNextCrossing = fwdDistAtNextZCrossing;
+		}
+
+		if( fwdDistAtNextCrossing >= rayMaxLength )
+		{
+			raycast.m_didImpact = false;
+			raycast.m_implactDist = rayMaxLength;
+			raycast.m_impactPos = rayStartPos + rayFwdNormal * rayMaxLength;
+			return raycast;
+		}
+
+		Vec3 impactNormal = Vec3();
+
+		// X crossing
+		if( fwdDistAtNextXCrossing <= fwdDistAtNextYCrossing &&
+			fwdDistAtNextXCrossing <= fwdDistAtNextZCrossing )
+		{
+			tileX += tileStepDirectionX;
+			impactNormal = Vec3( static_cast<float>( -tileStepDirectionX ), 0.f, 0.f );
+			fwdDistAtNextXCrossing += fwdDistPerXCrossing;
+		}
+		// Y crossing
+		else if( fwdDistAtNextYCrossing <= fwdDistAtNextZCrossing )
+		{
+			tileY += tileStepDirectionY;
+			impactNormal = Vec3( 0.f, static_cast<float>( -tileStepDirectionY ), 0.f );
+			fwdDistAtNextYCrossing += fwdDistPerYCrossing;
+		}
+		// Z crossing
+		else
+		{
+			tileZ += tileStepDirectionZ;
+			impactNormal = Vec3( 0.f, 0.f, static_cast<float>( -tileStepDirectionZ ) );
+			fwdDistAtNextZCrossing += fwdDistPerZCrossing;
+		}
+
+		// Check the voxel we just entered
+		IntVec3 globalCoords = IntVec3( tileX, tileY, tileZ );
+		if( IsPointInSolid( globalCoords ) )
+		{
+			raycast.m_didImpact = true;
+			raycast.m_implactDist = fwdDistAtNextCrossing;
+			raycast.m_impactPos = rayStartPos + rayFwdNormal * fwdDistAtNextCrossing;
+			raycast.m_impactNormal = impactNormal;
+
+			IntVec3 chunkCoords = GetChunkCoords( globalCoords );
+			IntVec3 localCoords = GlobalCoordsToLocalCoords( globalCoords );
+			int index = LocalCoordsToIndex( localCoords );
+
+			Chunk* chunk = m_activeChunks[ chunkCoords ];
+			BlockIterator blockIter = BlockIterator( chunk, index );
+			raycast.m_blockIter = blockIter;
+
+			return raycast;
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+bool World::IsPointInSolid( IntVec3 const& globalCoords )
+{
+	IntVec3 chunkCoords = GetChunkCoords( globalCoords );
+
+	if( m_activeChunks.find( chunkCoords ) == m_activeChunks.end() )
+	{
+		return false;
+	}
+
+	IntVec3 localCoords = GlobalCoordsToLocalCoords( globalCoords );
+	int index = LocalCoordsToIndex( localCoords );
+
+	Chunk* chunk = m_activeChunks[ chunkCoords ];
+	BlockIterator blockIter = BlockIterator( chunk, index );
+
+	if( !blockIter.IsValid() )
+	{
+		return false;
+	}
+
+	Block* block = blockIter.GetBlock();
+	if( static_cast<int>( block->m_type ) > static_cast<int>( BlockType::NUM_BLOCK_TYPES ) )
+	{
+		return false;
+	}
+
+	return blockIter.GetBlock()->GetIsSolid();
 }

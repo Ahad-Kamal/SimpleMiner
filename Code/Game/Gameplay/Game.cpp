@@ -98,9 +98,6 @@ void Game::Update()
 
 	m_screenCamera->SetOrthoView( Vec2( 0.f, 0.f ), Vec2( SCREEN_SIZE_X, SCREEN_SIZE_Y ) );
 	m_worldCamera->SetPerspectiveView( 2.f, 60.f, 0.1f, 1000.f );
-
-	Shader* worldShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/WorldShader", VertexType::VERTEX_PCUTBN );
-	g_engine->m_render->BindShader( worldShader );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -117,6 +114,7 @@ void Game::Render() const
 	if( g_engine->m_devConsole->IsOpen() )
 	{
 		g_engine->m_render->BeginCamera( *m_screenCamera );
+		IntVec2 clientDImensions = g_engine->m_window->GetClientDimensions();
 		AABB2 screenBounds = AABB2( m_screenCamera->GetOrthoBottomLeft(), m_screenCamera->GetOrthoTopRight() );
 		g_engine->m_devConsole->Render( screenBounds );
 	}
@@ -237,9 +235,17 @@ void Game::UpdateEntities( float deltaSeconds )
 		std::string chunkText = Stringf( "Chunks: %d Vertices: %d Indices: %d", m_world->m_activeChunks.size(), m_world->CalculateTotalChunkVertices(), m_world->CalculateTotalChunkIndices() );
 		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
-	AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
-	std::string chunkText = Stringf( "Active Chunks: %d", m_world->m_activeChunks.size() );
-	DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+	else
+	{
+		AABB2 positionBox = AABB2( 162.f, 784.f, 800.f, 799.f );
+		std::string positionText = Stringf( "Remove Blocks with LMB, Add with RMB" );
+		DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+
+		AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
+		std::string chunkText = Stringf( "Active Chunks: %d", m_world->m_activeChunks.size() );
+		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+	}
+
 
 	AABB2 timeBox = AABB2( 800.f, 784.f, 1439.f, 799.f );
 	float totalSeconds = static_cast<float>( Clock::GetSystemClock().GetTotalSeconds() );

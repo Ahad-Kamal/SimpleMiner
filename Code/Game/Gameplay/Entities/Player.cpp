@@ -9,6 +9,7 @@
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Core/VertexUtils.hpp"
+#include "Engine/Core/DebugRender.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -32,12 +33,6 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	float systemDeltaSeconds = static_cast<float>( Clock::GetSystemClock().GetDeltaSeconds() );
 	m_position += m_velocity;
 
-	if( g_game->m_currentState == GAME_STATE_PLAY )
-	{
-		KeyboardControls( systemDeltaSeconds );
-		ControllerControls( systemDeltaSeconds );
-	}
-
 	g_game->m_worldCamera->SetPosition( m_position );
 	g_game->m_worldCamera->SetOrientation( m_orientation );
 
@@ -52,85 +47,88 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	Vec3 zArrowMid = Vec3( basisPos.x, basisPos.y, basisPos.z + 0.9f );
 	Vec3 zArrowEnd = Vec3( basisPos.x, basisPos.y, basisPos.z + 1.25f );
 
-	m_debugVertices.clear();
+	m_debugVertices.clear();/*
 	AddVertsForArrow3D( m_debugVertices, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED, Rgba8::RED );
 	AddVertsForArrow3D( m_debugVertices, basisPos, yArrowMid, yArrowEnd, 0.25f, 32, Rgba8::GREEN, Rgba8::GREEN );
-	AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );
+	AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );*/
+
+	if( m_lockRaycast )
+	{
+		m_rayPosition = m_position;
+		m_rayOrientation = m_orientation;
+	}
+
+	GameRaycastResult result = m_owner->RaycastVsWorld( m_rayPosition, m_rayOrientation.GetForwardDir_IFwd_JLeft_KUp().GetNormalized(), 100.f );
+	Vec3 impactPos = result.m_impactPos;
+	Vec3 roundedImpactPos = Vec3( (float)RoundDownToInt( impactPos.x ), (float)RoundDownToInt( impactPos.y ), (float)RoundDownToInt( impactPos.z ) );
+	AABB3 block = AABB3( roundedImpactPos.x, roundedImpactPos.y, roundedImpactPos.z, roundedImpactPos.x + 1.f, roundedImpactPos.y + 1.f, roundedImpactPos.z + 1.f );
+	AddVertsForCube( m_debugVertices, block, Rgba8( 255, 255, 255, 100 ) );
+	
+	if( result.m_blockIter.IsValid() )
+	{
+		m_hoveredBlock = result.m_blockIter;
+	}
+
+	if( g_game->m_currentState == GAME_STATE_PLAY )
+	{
+		KeyboardControls( systemDeltaSeconds );
+		ControllerControls( systemDeltaSeconds );
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
 void Player::Render() const
 {
 	g_engine->m_render->BindDefaultShader();
-	g_engine->m_render->RenderSetup();
-	g_engine->m_render->ChangeDepthMode( DepthMode::READ_ONLY_ALWAYS );
+	g_engine->m_render->RenderSetup( nullptr, BlendMode::ALPHA );
+	//g_engine->m_render->ChangeDepthMode( DepthMode::READ_ONLY_ALWAYS );
 	g_engine->m_render->DrawVertexArray( m_debugVertices );
-	g_engine->m_render->ChangeDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
+	//g_engine->m_render->ChangeDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
 }
 
 //-----------------------------------------------------------------------------------------------
 void Player::MineBlock()
 {
-	// Get Chunk
-	IntVec3 playerGlobalCoords = IntVec3( static_cast<int>( round( m_position.x ) ), static_cast<int>( round( m_position.y ) ), static_cast<int>( round( m_position.z ) ) );
-	IntVec2 playerChunkCoords = GetChunkCoords( playerGlobalCoords );
-	Chunk* currentChunk = m_owner->m_activeChunks.at( playerChunkCoords );
-	
-	// Create Block Iterator
-	int currentBlockIndex = GlobalCoordsToIndex( playerGlobalCoords );
-	BlockIterator blockIter = BlockIterator( currentChunk, currentBlockIndex );
-	
-	// Check downwards for the nearest not Air chunk
-	Block* block = blockIter.GetBlock();
-	while( block->m_type == BlockType::AIR )
+	if( !m_hoveredBlock.IsValid() )
 	{
-		blockIter = blockIter.GetBelowNeighbor();
-		block = blockIter.GetBlock();
+		return;
 	}
 
-	currentChunk->RemoveBlock( blockIter.m_blockIndex );
+	if( m_hoveredBlock.GetBlock()->GetIsSolid() )
+	{
+		m_hoveredBlock.m_chunk->RemoveBlock( m_hoveredBlock.m_blockIndex );
+	}
+	else
+	{
+		BlockIterator belowNeighbor = m_hoveredBlock.GetBelowNeighbor();
+		if( belowNeighbor.IsValid() && belowNeighbor.GetBlock()->GetIsSolid() )
+		{
+			belowNeighbor.m_chunk->RemoveBlock( belowNeighbor.m_blockIndex );
+		}
+	}
+
 }
 
 //-----------------------------------------------------------------------------------------------
 void Player::AddBlock()
 {
-	// Get Chunk
-	IntVec3 playerGlobalCoords = IntVec3( static_cast<int>( round( m_position.x ) ), static_cast<int>( round( m_position.y ) ), static_cast<int>( round( m_position.z ) ) );
-	IntVec2 playerChunkCoords = GetChunkCoords( playerGlobalCoords );
-	Chunk* currentChunk = m_owner->m_activeChunks.at( playerChunkCoords );
-
-	// Create Block Iterator
-	int currentBlockIndex = GlobalCoordsToIndex( playerGlobalCoords );
-	BlockIterator blockIter = BlockIterator( currentChunk, currentBlockIndex );
-
-	Block* block = blockIter.GetBlock();
-	// Check below
-	if( block->m_type == BlockType::AIR )
+	if( !m_hoveredBlock.IsValid() )
 	{
-		blockIter = blockIter.GetBelowNeighbor();
-		block = blockIter.GetBlock();
-		while( block->m_type == BlockType::AIR )
-		{
-			blockIter = blockIter.GetBelowNeighbor();
-			block = blockIter.GetBlock();
-		}
-
-		blockIter = blockIter.GetAboveNeighbor();
-		block = blockIter.GetBlock();
+		return;
 	}
-	// Check above
+
+	if( !m_hoveredBlock.GetBlock()->GetIsSolid() )
+	{
+		m_hoveredBlock.m_chunk->AddBlock( m_hoveredBlock.m_blockIndex, m_blockToAdd );
+	}
 	else
 	{
-		blockIter = blockIter.GetAboveNeighbor();
-		block = blockIter.GetBlock();
-		while( block->m_type != BlockType::AIR )
+		BlockIterator aboveNeighbor = m_hoveredBlock.GetAboveNeighbor();
+		if( aboveNeighbor.IsValid() && !aboveNeighbor.GetBlock()->GetIsSolid() )
 		{
-			blockIter = blockIter.GetAboveNeighbor();
-			block = blockIter.GetBlock();
+			aboveNeighbor.m_chunk->AddBlock( aboveNeighbor.m_blockIndex, m_blockToAdd );
 		}
 	}
-
-	currentChunk->AddBlock( blockIter.m_blockIndex, m_blockToAdd );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -226,6 +224,12 @@ void Player::KeyboardControls( float deltaSeconds )
 	if( g_engine->m_input->WasKeyJustPressed( '3' ) )
 	{
 		m_blockToAdd = BlockType::CHISELED_BRICK;
+	}
+
+	// Lock Raycast
+	if( g_engine->m_input->WasKeyJustPressed( ' ' ) )
+	{
+		m_lockRaycast = !m_lockRaycast;
 	}
 }
 

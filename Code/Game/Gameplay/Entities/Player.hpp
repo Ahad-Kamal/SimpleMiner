@@ -1,6 +1,7 @@
 #pragma once
 #include "Game/Gameplay/Entity.hpp"
 #include "Game/Gameplay/Block.hpp"
+#include "Game/Framework/BlockIterator.hpp"
 #include "Engine/Core/VertexUtils.hpp"
 
 
@@ -28,4 +29,10 @@ private:
 	VertexList m_debugVertices;
 	World* m_owner;
 	BlockType m_blockToAdd = BlockType::GLOWSTONE;
+
+	BlockIterator m_hoveredBlock;	
+	Vec3 m_rayPosition;
+	EulerAngles m_rayOrientation;
+	bool m_lockRaycast = false;
+
 };
