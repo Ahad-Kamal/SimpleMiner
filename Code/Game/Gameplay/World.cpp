@@ -385,7 +385,8 @@ void World::DeactivateAllChunks()
 {
 	if( g_engine->m_jobSys && !g_engine->m_jobSys->m_workerThreads.empty() )
 	{
-		while( g_engine->m_jobSys->HasPendingJobs() || g_engine->m_jobSys->HasExecutingJobs() )
+		while( g_engine->m_jobSys->HasPendingJobs() ||
+			g_engine->m_jobSys->HasExecutingJobs() )
 		{
 		}
 
@@ -394,7 +395,18 @@ void World::DeactivateAllChunks()
 
 	for( auto& [coord, chunk] : m_activeChunks )
 	{
-		DeactivateChunk( chunk );
+		if( !chunk )
+		{
+			continue;
+		}
+
+		if( chunk->m_needsSaving && g_game->m_saveChunks )
+		{
+			chunk->SaveChunk();
+		}
+
+		delete chunk;
+		chunk = nullptr;
 	}
 
 	m_activeChunks.clear();
