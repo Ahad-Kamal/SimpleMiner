@@ -93,8 +93,9 @@ World::World()
 	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
 
-	m_player = new Player( Vec3( -30.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	//m_player = new Player( Vec3( -30.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	//m_player = new Player( Vec3( 180.f, 3.f, 90.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	m_player = new Player( Vec3( -90.f, -280.f, 100.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 
@@ -832,6 +833,116 @@ GameRaycastResult World::RaycastVsWorld( Vec3 const& rayStartPos, Vec3 const& ra
 			raycast.m_blockIter = blockIter;
 
 			return raycast;
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::RaycastVsWorld( GameRaycastResult& raycast )
+{
+	Vec3 rayStartPos = raycast.m_rayStartPos;
+	Vec3 rayFwdNormal = raycast.m_rayFwdNormal;
+	float rayMaxLength = raycast.m_rayMaxLength;
+
+	// Direction should be normalized so distance represents world units.
+	if( IsPointInSolid( IntVec3( RoundDownToInt( rayStartPos.x ), RoundDownToInt( rayStartPos.y ), RoundDownToInt( rayStartPos.z ) ) ) )
+	{
+		raycast.m_didImpact = true;
+		raycast.m_implactDist = 0.f;
+		raycast.m_impactPos = rayStartPos;
+		raycast.m_impactNormal = rayFwdNormal * -1.f;
+		return;
+	}
+
+	// Starting voxel
+	int tileX = RoundDownToInt( rayStartPos.x );
+	int tileY = RoundDownToInt( rayStartPos.y );
+	int tileZ = RoundDownToInt( rayStartPos.z );
+
+	// X traversal
+	int tileStepDirectionX = ( rayFwdNormal.x < 0.f ) ? -1 : 1;
+	float fwdDistPerXCrossing = ( rayFwdNormal.x != 0.f ) ? 1.f / fabsf( rayFwdNormal.x ) : FLT_MAX;
+	float xAtFirstXCrossing = static_cast<float>( tileX + ( tileStepDirectionX + 1 ) / 2 );
+	float fwdDistAtNextXCrossing = fabsf( xAtFirstXCrossing - rayStartPos.x ) * fwdDistPerXCrossing;
+
+	// Y traversal
+	int tileStepDirectionY = ( rayFwdNormal.y < 0.f ) ? -1 : 1;
+	float fwdDistPerYCrossing = ( rayFwdNormal.y != 0.f ) ? 1.f / fabsf( rayFwdNormal.y ) : FLT_MAX;
+	float yAtFirstYCrossing = static_cast<float>( tileY + ( tileStepDirectionY + 1 ) / 2 );
+	float fwdDistAtNextYCrossing = fabsf( yAtFirstYCrossing - rayStartPos.y ) * fwdDistPerYCrossing;
+
+	// Z traversal
+	int tileStepDirectionZ = ( rayFwdNormal.z < 0.f ) ? -1 : 1;
+	float fwdDistPerZCrossing = ( rayFwdNormal.z != 0.f ) ? 1.f / fabsf( rayFwdNormal.z ) : FLT_MAX;
+	float zAtFirstZCrossing = static_cast<float>( tileZ + ( tileStepDirectionZ + 1 ) / 2 );
+	float fwdDistAtNextZCrossing = fabsf( zAtFirstZCrossing - rayStartPos.z ) * fwdDistPerZCrossing;
+
+	// Traverse voxels
+	while( true )
+	{
+		float fwdDistAtNextCrossing = fwdDistAtNextXCrossing;
+
+		if( fwdDistAtNextYCrossing < fwdDistAtNextCrossing )
+		{
+			fwdDistAtNextCrossing = fwdDistAtNextYCrossing;
+		}
+
+		if( fwdDistAtNextZCrossing < fwdDistAtNextCrossing )
+		{
+			fwdDistAtNextCrossing = fwdDistAtNextZCrossing;
+		}
+
+		if( fwdDistAtNextCrossing >= rayMaxLength )
+		{
+			raycast.m_didImpact = false;
+			raycast.m_implactDist = rayMaxLength;
+			raycast.m_impactPos = rayStartPos + rayFwdNormal * rayMaxLength;
+			return;
+		}
+
+		Vec3 impactNormal = Vec3();
+
+		// X crossing
+		if( fwdDistAtNextXCrossing <= fwdDistAtNextYCrossing &&
+			fwdDistAtNextXCrossing <= fwdDistAtNextZCrossing )
+		{
+			tileX += tileStepDirectionX;
+			impactNormal = Vec3( static_cast<float>( -tileStepDirectionX ), 0.f, 0.f );
+			fwdDistAtNextXCrossing += fwdDistPerXCrossing;
+		}
+		// Y crossing
+		else if( fwdDistAtNextYCrossing <= fwdDistAtNextZCrossing )
+		{
+			tileY += tileStepDirectionY;
+			impactNormal = Vec3( 0.f, static_cast<float>( -tileStepDirectionY ), 0.f );
+			fwdDistAtNextYCrossing += fwdDistPerYCrossing;
+		}
+		// Z crossing
+		else
+		{
+			tileZ += tileStepDirectionZ;
+			impactNormal = Vec3( 0.f, 0.f, static_cast<float>( -tileStepDirectionZ ) );
+			fwdDistAtNextZCrossing += fwdDistPerZCrossing;
+		}
+
+		// Check the voxel we just entered
+		IntVec3 globalCoords = IntVec3( tileX, tileY, tileZ );
+		if( IsPointInSolid( globalCoords ) )
+		{
+			raycast.m_didImpact = true;
+			raycast.m_implactDist = fwdDistAtNextCrossing;
+			raycast.m_impactPos = rayStartPos + rayFwdNormal * fwdDistAtNextCrossing;
+			raycast.m_impactNormal = impactNormal;
+
+			IntVec3 chunkCoords = GetChunkCoords( globalCoords );
+			IntVec3 localCoords = GlobalCoordsToLocalCoords( globalCoords );
+			int index = LocalCoordsToIndex( localCoords );
+
+			Chunk* chunk = m_activeChunks[ chunkCoords ];
+			BlockIterator blockIter = BlockIterator( chunk, index );
+			raycast.m_blockIter = blockIter;
+
+			return;
 		}
 	}
 }

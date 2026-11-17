@@ -21,11 +21,15 @@ public:
 
 	void MineBlock();
 	void AddBlock();
+	BlockType GetBlockType() const;
 
 	void KeyboardControls( float deltaSeconds );
 	void ControllerControls( float deltaSeconds );
 
-	BlockType GetBlockType() const;
+	void FreeFlyMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
+	void RegularMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
+
+	void UpdateDebug();
 
 private:
 	VertexList m_debugVertices;

@@ -63,6 +63,7 @@ public:
 	void MarkLightingDirtyIfNotOpaque( BlockIterator blockIter );
 
 	GameRaycastResult RaycastVsWorld( Vec3 const& rayStartPos, Vec3 const& rayFwdNormal, float rayMaxLength );
+	void RaycastVsWorld( GameRaycastResult& raycast );
 	bool IsPointInSolid( IntVec3 const& globalCoords );
 
 	float GetTime();
