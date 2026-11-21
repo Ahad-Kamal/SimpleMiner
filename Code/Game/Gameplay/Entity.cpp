@@ -157,10 +157,6 @@ bool Entity::UpdateIsGrounded( float deltaSeconds )
 		{
 			didHit = true;
 		}
-		/*else
-		{
-			raycast.m_impactPos = raycast.m_rayStartPos + ( raycast.m_rayFwdNormal * raycast.m_rayMaxLength );
-		}*/
 
 		DebugAddWorldArrow( raycast.m_rayStartPos, raycast.m_impactPos, 0.02f, 0.f, Rgba8::GREEN, Rgba8::GREEN, DebugRenderMode::X_RAY );
 	}

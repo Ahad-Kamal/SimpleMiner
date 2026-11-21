@@ -95,7 +95,7 @@ World::World()
 
 	//m_player = new Player( Vec3( -30.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	//m_player = new Player( Vec3( 180.f, 3.f, 90.f ), EulerAngles( 45.f, 45.f, 0.f ) );
-	m_player = new Player( Vec3( -90.f, -280.f, 300.f ), EulerAngles( 45.f, 45.f, 0.f ) );
+	m_player = new Player( Vec3( -90.f, -280.f, 100.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	g_game->m_worldCamera->SetPosition( m_player->m_position );
 	g_game->m_worldCamera->SetOrientation( m_player->m_orientation );
 

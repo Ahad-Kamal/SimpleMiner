@@ -48,13 +48,17 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 
 	if( !m_lockRaycast )
 	{
-		m_rayPosition = m_position;
+		m_rayPosition = Vec3( m_position.x, m_position.y, m_position.z + PLAYER_EYE_HEIGHT );
 		m_rayOrientation = m_orientation;
 	}
 
 	GameRaycastResult result = m_owner->RaycastVsWorld( m_rayPosition, m_rayOrientation.GetForwardDir_IFwd_JLeft_KUp().GetNormalized(), 100.f );
 	Vec3 impactPos = result.m_impactPos;
-	Vec3 roundedImpactPos = Vec3( (float)RoundDownToInt( impactPos.x ), (float)RoundDownToInt( impactPos.y ), (float)RoundDownToInt( impactPos.z ) );
+	Vec3 roundedImpactPos = Vec3(
+		(float)RoundDownToInt( impactPos.x - result.m_impactNormal.x * 0.001f ),
+		(float)RoundDownToInt( impactPos.y - result.m_impactNormal.y * 0.001f ),
+		(float)RoundDownToInt( impactPos.z - result.m_impactNormal.z * 0.001f )
+	);
 	AABB3 block = AABB3( roundedImpactPos.x, roundedImpactPos.y, roundedImpactPos.z, roundedImpactPos.x + 1.f, roundedImpactPos.y + 1.f, roundedImpactPos.z + 1.f );
 	AddVertsForCube( m_debugVertices, block, Rgba8( 255, 255, 255, 100 ) );
 	
