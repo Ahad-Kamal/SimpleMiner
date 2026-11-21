@@ -26,6 +26,7 @@ public:
 	void KeyboardControls( float deltaSeconds );
 	void ControllerControls( float deltaSeconds );
 
+	void CycleMovementModes();
 	void FreeFlyMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
 	void RegularMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
 

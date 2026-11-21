@@ -63,8 +63,8 @@ void App::RunFrame()
 
 	// One "frame" of the game.  Generally: Input, Update, Render.  We call this 60+ times per second.
 	g_engine->BeginFrame(); // Allow engine subsystems to do pre-frame stuff
-	Update();		
 	DebugRenderBeginFrame();
+	Update();		
 	Render();		
 
 	if( g_game->m_currentState != GAME_STATE_ATTRACT )

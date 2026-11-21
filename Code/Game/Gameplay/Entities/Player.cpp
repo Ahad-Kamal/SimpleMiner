@@ -41,7 +41,7 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	}
 	m_isGrounded = UpdateIsGrounded( deltaSeconds );
 
-	g_game->m_worldCamera->SetPosition( m_position );
+	g_game->m_worldCamera->SetPosition( Vec3( m_position.x, m_position.y, m_position.z + PLAYER_EYE_HEIGHT ) );
 	g_game->m_worldCamera->SetOrientation( m_orientation );
 
 	UpdateDebug();
@@ -68,6 +68,8 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 		KeyboardControls( systemDeltaSeconds );
 		//ControllerControls( systemDeltaSeconds );
 	}
+
+	
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -278,6 +280,12 @@ void Player::ControllerControls( float deltaSeconds )
 }
 
 //-----------------------------------------------------------------------------------------------
+void Player::CycleMovementModes()
+{
+
+}
+
+//-----------------------------------------------------------------------------------------------
 void Player::FreeFlyMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
 {
 	m_velocity = Vec3();
@@ -321,7 +329,7 @@ void Player::FreeFlyMovement( float deltaSeconds, Vec3 const& forwardVector, flo
 }
 
 //-----------------------------------------------------------------------------------------------
-void Player::RegularMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
+void Player::RegularMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
 {
 	// Left and Right
 	if( g_engine->m_input->IsKeyDown( 'A' ) )

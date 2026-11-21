@@ -38,9 +38,9 @@ void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Ve
 	worldConstants.c_outdoorLightColor = outdoorColor;
 	worldConstants.c_skyColor = skyColor;
 	worldConstants.c_maxFogDistance = CHUNK_ACTIVATION_RANGE - ( 2 * CHUNK_SIZE_X );
-	worldConstants.c_minFogDistance = worldConstants.c_maxFogDistance * 0.5f;
+	worldConstants.c_minFogDistance = worldConstants.c_maxFogDistance * 0.2f;
 	worldConstants.c_maxFogPercert = 1.f;
-	worldConstants.c_minFogPercent = 0.f;
+	worldConstants.c_minFogPercent = 0.1f;
 
 	g_engine->m_render->CopyCPUToGPU( &worldConstants, sizeof( WorldConstants ), g_worldCBO );
 	g_engine->m_render->BindConstantBuffer( k_worldConstantSlot, g_worldCBO );

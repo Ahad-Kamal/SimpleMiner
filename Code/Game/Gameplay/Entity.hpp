@@ -37,6 +37,7 @@ public:
 
 	GameRaycasts MakeGroundRaycasts( float deltaSeconds );
 	bool UpdateIsGrounded( float deltaSeconds );
+	GameRaycasts MakeCollisionRaycasts( float deltaSeconds );
 
 public:
 	Game*	m_game = nullptr;
