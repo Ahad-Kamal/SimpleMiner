@@ -139,6 +139,7 @@ void Game::SetGameMusicSpeed( float speed )
 	g_engine->m_audio->SetSoundPlaybackSpeed( m_music, speed );
 }
 
+//-----------------------------------------------------------------------------------------------
 void Game::UpdateStates()
 {
 	if( m_currentState != m_nextState )
@@ -249,9 +250,9 @@ void Game::UpdateEntities( float deltaSeconds )
 		std::string blockText = Stringf( typeText.c_str() );
 		DebugAddScreenText( blockText, blockBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
-		AABB2 chunkBox = AABB2( 162.f, 735.f, 800.f, 759.f );
-		std::string chunkText = Stringf( "Active Chunks: %d", m_world->m_activeChunks.size() );
-		DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+		//AABB2 chunkBox = AABB2( 162.f, 735.f, 800.f, 759.f );
+		//std::string chunkText = Stringf( "Active Chunks: %d", m_world->m_activeChunks.size() );
+		//DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
 
 

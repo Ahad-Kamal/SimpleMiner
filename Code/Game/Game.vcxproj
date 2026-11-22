@@ -440,6 +440,7 @@
     <ClCompile Include="Gameplay\Entities\Prop.cpp" />
     <ClCompile Include="Gameplay\Entity.cpp" />
     <ClCompile Include="Gameplay\Game.cpp" />
+    <ClCompile Include="Gameplay\GameCamera.cpp" />
     <ClCompile Include="Gameplay\World.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -454,6 +455,7 @@
     <ClInclude Include="Gameplay\Entities\Prop.hpp" />
     <ClInclude Include="Gameplay\Entity.hpp" />
     <ClInclude Include="Gameplay\Game.hpp" />
+    <ClInclude Include="Gameplay\GameCamera.hpp" />
     <ClInclude Include="Gameplay\World.hpp" />
   </ItemGroup>
   <ItemGroup>
