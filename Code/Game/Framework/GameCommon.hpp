@@ -109,8 +109,10 @@ constexpr float PLAYER_SPEED = 3.f;
 constexpr float PLAYER_SPRINT_SPEED_MULTIPLIER = 3.f;
 constexpr float PLAYER_MAX_SPEED = 10.f;
 constexpr float ENTITY_DRAG = 9.f;
+constexpr float ENTITY_COLLISION_SKIN = 0.01f;
+constexpr float CAMERA_COLLISION_SKIN = 0.2f;
 constexpr float GRAVITY = 9.8f;
-constexpr float COLLISION_SKIN = 0.01f;
+
 
 //-----------------------------------------------------------------------------------------------
 constexpr int CHUNK_BITS_X = 4;

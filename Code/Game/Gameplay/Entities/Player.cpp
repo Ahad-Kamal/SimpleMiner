@@ -15,6 +15,7 @@
 //-----------------------------------------------------------------------------------------------
 Player::Player( Vec3 const& startingPosition, EulerAngles orientation )
 	: Entity( g_game, startingPosition )
+	, m_gameCamera( GameCamera( this ) )
 {
 	m_orientation = orientation;
 	m_position = startingPosition;
@@ -58,9 +59,9 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	}
 
 	// Camera
-	g_game->m_worldCamera->SetPosition( Vec3( m_position.x, m_position.y, m_position.z + PLAYER_EYE_HEIGHT ) );
-	g_game->m_worldCamera->SetOrientation( m_orientation );
-	m_physicsBody.SetCenter( Vec3( m_position.x, m_position.y, m_position.z + ( PLAYER_HEIGHT * 0.5f ) ) );
+	m_gameCamera.Update();
+
+	UpdateDebug();
 
 	// Raycast
 	if( !m_lockRaycast )
@@ -79,7 +80,6 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	AABB3 block = AABB3( roundedImpactPos.x, roundedImpactPos.y, roundedImpactPos.z, roundedImpactPos.x + 1.f, roundedImpactPos.y + 1.f, roundedImpactPos.z + 1.f );
 
 	// Verts
-	m_debugVertices.clear();
 	if( m_physicsMode != PhysicsMode::NO_CLIP )
 	{
 		AddVertsForCube( m_debugVertices, block, Rgba8( 255, 255, 255, 100 ) );
@@ -458,8 +458,15 @@ void Player::AddVertsForPlayer()
 //-----------------------------------------------------------------------------------------------
 void Player::UpdateDebug()
 {
+	m_debugVertices.clear();
+	
+	if( m_gameCamera.m_cameraMode != CameraMode::SPECTATOR && m_gameCamera.m_cameraMode != CameraMode::SPECTATOR_XY )
+	{
+		return;
+	}
+
 	// Debug Basis
-	/*Vec3 forwardVector = GetModelToWorldTransform().GetIBasis3D().GetNormalized();
+	Vec3 forwardVector = GetModelToWorldTransform().GetIBasis3D().GetNormalized();
 	Vec3 basisPos = m_position + ( forwardVector * 50.f );
 
 	Vec3 xArrowMid = Vec3( basisPos.x + 0.9f, basisPos.y, basisPos.z );
@@ -467,10 +474,9 @@ void Player::UpdateDebug()
 	Vec3 yArrowMid = Vec3( basisPos.x, basisPos.y + 0.9f, basisPos.z );
 	Vec3 yArrowEnd = Vec3( basisPos.x, basisPos.y + 1.25f, basisPos.z );
 	Vec3 zArrowMid = Vec3( basisPos.x, basisPos.y, basisPos.z + 0.9f );
-	Vec3 zArrowEnd = Vec3( basisPos.x, basisPos.y, basisPos.z + 1.25f );*/
+	Vec3 zArrowEnd = Vec3( basisPos.x, basisPos.y, basisPos.z + 1.25f );
 
-	m_debugVertices.clear();
-	/*AddVertsForArrow3D( m_debugVertices, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED, Rgba8::RED );
+	AddVertsForArrow3D( m_debugVertices, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED, Rgba8::RED );
 	AddVertsForArrow3D( m_debugVertices, basisPos, yArrowMid, yArrowEnd, 0.25f, 32, Rgba8::GREEN, Rgba8::GREEN );
-	AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );*/
+	AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );
 }

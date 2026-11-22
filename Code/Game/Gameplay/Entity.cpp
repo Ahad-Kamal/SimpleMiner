@@ -309,7 +309,7 @@ void Entity::UpdateCollision( float deltaSeconds )
 		}
 
 		Vec3 movementDirection = remainingDisplacement.GetNormalized();
-		float movementDist = closestImpactDist - COLLISION_SKIN;
+		float movementDist = closestImpactDist - ENTITY_COLLISION_SKIN;
 		Vec3 movementAmt = movementDirection * movementDist;
 
 		m_position += movementAmt;
