@@ -57,10 +57,13 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 
 		m_isGrounded = false;
 	}
+	m_physicsBody.SetCenter( Vec3( m_position.x, m_position.y, m_position.z + ( PLAYER_HEIGHT * 0.5f ) ) );
 
 	// Camera
 	m_gameCamera.Update();
 
+	// Debug
+	m_debugVertices.clear();
 	UpdateDebug();
 
 	// Raycast
@@ -84,7 +87,16 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	{
 		AddVertsForCube( m_debugVertices, block, Rgba8( 255, 255, 255, 100 ) );
 	}
-	AddVertsForPlayer();
+	if( m_drawRaycast )
+	{
+		AddVertsForCylinder3D( m_debugVertices, result.m_rayStartPos, result.m_impactPos, 0.02f, 16, Rgba8::BLUE );
+		AddVertsForArrow3D( m_debugVertices, result.m_impactPos, result.m_impactPos + ( result.m_impactNormal * 0.75f ), 0.1f, 16 );
+	}
+	m_vertices.clear();
+	if( m_game->m_entityDebug )
+	{
+		AddVertsForPlayer();
+	}
 	
 	// Get Block
 	if( result.m_blockIter.IsValid() )
@@ -174,7 +186,11 @@ void Player::KeyboardControls( [[maybe_unused]] float deltaSeconds )
 	}
 
 	Vec3 forwardVector = m_orientation.GetForwardDir_IFwd_JLeft_KUp();
-	if( m_physicsMode == PhysicsMode::FLYING || m_physicsMode == PhysicsMode::NO_CLIP )
+	if( m_gameCamera.m_cameraMode == CameraMode::SPECTATOR || m_gameCamera.m_cameraMode == CameraMode::SPECTATOR_XY )
+	{
+		CameraMovement( deltaSeconds, forwardVector, speedFactor );
+	}
+	else if( m_physicsMode == PhysicsMode::FLYING || m_physicsMode == PhysicsMode::NO_CLIP )
 	{
 		FreeFlyMovement( deltaSeconds, forwardVector, speedFactor );
 	}
@@ -337,6 +353,7 @@ void Player::CycleMovementModes()
 //-----------------------------------------------------------------------------------------------
 void Player::FreeFlyMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
 {
+	InputSystem* input = g_engine->m_input;
 	m_velocity = Vec3();
 
 	if( m_physicsMode == PhysicsMode::FLYING )
@@ -345,37 +362,37 @@ void Player::FreeFlyMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& f
 	}
 
 	// Left and Right
-	if( g_engine->m_input->IsKeyDown( 'A' ) )
+	if( input->IsKeyDown( 'A' ) )
 	{
 		Vec3 direction = Vec3( forwardVector.GetRotated90DegreesAboutZ().x, forwardVector.GetRotated90DegreesAboutZ().y, 0.f );
 		MoveInDirection( direction, speedFactor );
 
 	}
-	if( g_engine->m_input->IsKeyDown( 'D' ) )
+	if( input->IsKeyDown( 'D' ) )
 	{
 		Vec3 direction = Vec3( -forwardVector.GetRotated90DegreesAboutZ().x, -forwardVector.GetRotated90DegreesAboutZ().y, 0.f );
 		MoveInDirection( direction, speedFactor );
 	}
 
 	// Forward and Back
-	if( g_engine->m_input->IsKeyDown( 'W' ) )
+	if( input->IsKeyDown( 'W' ) )
 	{
 		Vec3 direction = Vec3( forwardVector.x, forwardVector.y, forwardVector.z );
 		MoveInDirection( direction, speedFactor );
 	}
-	if( g_engine->m_input->IsKeyDown( 'S' ) )
+	if( input->IsKeyDown( 'S' ) )
 	{
 		Vec3 direction = Vec3( -forwardVector.x, -forwardVector.y, -forwardVector.z );
 		MoveInDirection( direction, speedFactor );
 	}
 
 	// Up and Down
-	if( g_engine->m_input->IsKeyDown( 'Q' ) )
+	if( input->IsKeyDown( 'Q' ) )
 	{
 		Vec3 direction = Vec3( 0.f, 0.f, forwardVector.z );
 		MoveInDirection( direction, speedFactor );
 	}
-	if( g_engine->m_input->IsKeyDown( 'E' ) )
+	if( input->IsKeyDown( 'E' ) )
 	{
 		Vec3 direction = Vec3( 0.f, 0.f, -forwardVector.z );
 		MoveInDirection( direction, speedFactor );
@@ -385,32 +402,34 @@ void Player::FreeFlyMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& f
 //-----------------------------------------------------------------------------------------------
 void Player::RegularMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
 {
+	InputSystem* input = g_engine->m_input;
+
 	// Left and Right
-	if( g_engine->m_input->IsKeyDown( 'A' ) )
+	if( input->IsKeyDown( 'A' ) )
 	{
 		Vec3 direction = Vec3( forwardVector.GetRotated90DegreesAboutZ().x, forwardVector.GetRotated90DegreesAboutZ().y, 0.f );
 		MoveInDirection( direction, speedFactor );
 	}
-	if( g_engine->m_input->IsKeyDown( 'D' ) )
+	if( input->IsKeyDown( 'D' ) )
 	{
 		Vec3 direction = Vec3( -forwardVector.GetRotated90DegreesAboutZ().x, -forwardVector.GetRotated90DegreesAboutZ().y, 0.f );
 		MoveInDirection( direction, speedFactor );
 	}
 
 	// Forward and Back
-	if( g_engine->m_input->IsKeyDown( 'W' ) )
+	if( input->IsKeyDown( 'W' ) )
 	{
 		Vec3 direction = Vec3( forwardVector.x, forwardVector.y, 0.f );
 		MoveInDirection( direction, speedFactor );
 	}
-	if( g_engine->m_input->IsKeyDown( 'S' ) )
+	if( input->IsKeyDown( 'S' ) )
 	{
 		Vec3 direction = Vec3( -forwardVector.x, -forwardVector.y, 0.f );
 		MoveInDirection( direction, speedFactor );
 	}
 
 	// Jumping
-	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_SPACE ) )
+	if( input->WasKeyJustPressed( KEYCODE_SPACE ) )
 	{
 		if( m_isGrounded )
 		{
@@ -421,11 +440,57 @@ void Player::RegularMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& f
 }
 
 //-----------------------------------------------------------------------------------------------
+void Player::CameraMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
+{
+	InputSystem* input = g_engine->m_input;
+
+	if( m_physicsMode == PhysicsMode::FLYING )
+	{
+		speedFactor *= 10.f;
+	}
+
+	// Left and Right
+	if( input->IsKeyDown( 'A' ) )
+	{
+		Vec3 direction = Vec3( forwardVector.GetRotated90DegreesAboutZ().x, forwardVector.GetRotated90DegreesAboutZ().y, 0.f ).GetNormalized();
+		m_gameCamera.m_cameraVelocity += direction * speedFactor * deltaSeconds;
+
+	}
+	if( input->IsKeyDown( 'D' ) )
+	{
+		Vec3 direction = Vec3( -forwardVector.GetRotated90DegreesAboutZ().x, -forwardVector.GetRotated90DegreesAboutZ().y, 0.f ).GetNormalized();
+		m_gameCamera.m_cameraVelocity += direction * speedFactor * deltaSeconds;
+	}
+
+	// Forward and Back
+	if( input->IsKeyDown( 'W' ) )
+	{
+		Vec3 direction = Vec3( forwardVector.x, forwardVector.y, forwardVector.z ).GetNormalized();
+		m_gameCamera.m_cameraVelocity += direction * speedFactor * deltaSeconds;
+	}
+	if( input->IsKeyDown( 'S' ) )
+	{
+		Vec3 direction = Vec3( -forwardVector.x, -forwardVector.y, -forwardVector.z ).GetNormalized();
+		m_gameCamera.m_cameraVelocity += direction * speedFactor * deltaSeconds;
+	}
+
+	// Up and Down
+	if( input->IsKeyDown( 'Q' ) )
+	{
+		Vec3 direction = Vec3( 0.f, 0.f, forwardVector.z ).GetNormalized();
+		m_gameCamera.m_cameraVelocity += direction * speedFactor * deltaSeconds;
+	}
+	if( input->IsKeyDown( 'E' ) )
+	{
+		Vec3 direction = Vec3( 0.f, 0.f, -forwardVector.z ).GetNormalized();
+		m_gameCamera.m_cameraVelocity += direction * speedFactor * deltaSeconds;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
 void Player::AddVertsForPlayer()
 {
 	// f = forward, b = back, r = right, l = left, d = down, c = center, u = up
-	m_vertices.clear();
-
 	Vec3 backLeftDown = m_physicsBody.m_mins;
 	Vec3 backRightDown = Vec3( m_physicsBody.m_mins.x, m_physicsBody.m_maxs.y, m_physicsBody.m_mins.z );
 	Vec3 forwardRightDown = Vec3( m_physicsBody.m_maxs.x, m_physicsBody.m_maxs.y, m_physicsBody.m_mins.z );
@@ -458,25 +523,26 @@ void Player::AddVertsForPlayer()
 //-----------------------------------------------------------------------------------------------
 void Player::UpdateDebug()
 {
-	m_debugVertices.clear();
-	
 	if( m_gameCamera.m_cameraMode != CameraMode::SPECTATOR && m_gameCamera.m_cameraMode != CameraMode::SPECTATOR_XY )
 	{
 		return;
 	}
 
 	// Debug Basis
-	Vec3 forwardVector = GetModelToWorldTransform().GetIBasis3D().GetNormalized();
-	Vec3 basisPos = m_position + ( forwardVector * 50.f );
+	if( m_game->m_entityDebug )
+	{
+		Vec3 forwardVector = GetModelToWorldTransform().GetIBasis3D().GetNormalized();
+		Vec3 basisPos = m_position + ( forwardVector * 50.f );
 
-	Vec3 xArrowMid = Vec3( basisPos.x + 0.9f, basisPos.y, basisPos.z );
-	Vec3 xArrowEnd = Vec3( basisPos.x + 1.25f, basisPos.y, basisPos.z );
-	Vec3 yArrowMid = Vec3( basisPos.x, basisPos.y + 0.9f, basisPos.z );
-	Vec3 yArrowEnd = Vec3( basisPos.x, basisPos.y + 1.25f, basisPos.z );
-	Vec3 zArrowMid = Vec3( basisPos.x, basisPos.y, basisPos.z + 0.9f );
-	Vec3 zArrowEnd = Vec3( basisPos.x, basisPos.y, basisPos.z + 1.25f );
+		Vec3 xArrowMid = Vec3( basisPos.x + 0.9f, basisPos.y, basisPos.z );
+		Vec3 xArrowEnd = Vec3( basisPos.x + 1.25f, basisPos.y, basisPos.z );
+		Vec3 yArrowMid = Vec3( basisPos.x, basisPos.y + 0.9f, basisPos.z );
+		Vec3 yArrowEnd = Vec3( basisPos.x, basisPos.y + 1.25f, basisPos.z );
+		Vec3 zArrowMid = Vec3( basisPos.x, basisPos.y, basisPos.z + 0.9f );
+		Vec3 zArrowEnd = Vec3( basisPos.x, basisPos.y, basisPos.z + 1.25f );
 
-	AddVertsForArrow3D( m_debugVertices, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED, Rgba8::RED );
-	AddVertsForArrow3D( m_debugVertices, basisPos, yArrowMid, yArrowEnd, 0.25f, 32, Rgba8::GREEN, Rgba8::GREEN );
-	AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );
+		AddVertsForArrow3D( m_debugVertices, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED, Rgba8::RED );
+		AddVertsForArrow3D( m_debugVertices, basisPos, yArrowMid, yArrowEnd, 0.25f, 32, Rgba8::GREEN, Rgba8::GREEN );
+		AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );
+	}
 }

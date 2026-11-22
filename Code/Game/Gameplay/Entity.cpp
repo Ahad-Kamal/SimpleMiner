@@ -162,7 +162,10 @@ bool Entity::UpdateIsGrounded( float deltaSeconds )
 			didHit = true;
 		}
 
-		DebugAddWorldArrow( raycast.m_rayStartPos, raycast.m_impactPos, 0.02f, 0.f, Rgba8::YELLOW, Rgba8::YELLOW, DebugRenderMode::X_RAY );
+		if( g_game->m_entityDebug )
+		{
+			DebugAddWorldArrow( raycast.m_rayStartPos, raycast.m_impactPos, 0.02f, 0.f, Rgba8::YELLOW, Rgba8::YELLOW, DebugRenderMode::X_RAY );
+		}
 	}
 
 	return didHit;
@@ -298,7 +301,10 @@ void Entity::UpdateCollision( float deltaSeconds )
 				}
 			}
 
-			DebugAddWorldArrow( currentRay.m_rayStartPos, currentRay.m_impactPos, 0.01f, 0.f, Rgba8::GREEN, Rgba8::GREEN, DebugRenderMode::X_RAY );
+			if( g_game->m_entityDebug )
+			{
+				DebugAddWorldArrow( currentRay.m_rayStartPos, currentRay.m_impactPos, 0.01f, 0.f, Rgba8::GREEN, Rgba8::GREEN, DebugRenderMode::X_RAY );
+			}
 		}
 
 		if( closestImpactDist == FLT_MAX )

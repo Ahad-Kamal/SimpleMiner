@@ -113,7 +113,6 @@ constexpr float ENTITY_COLLISION_SKIN = 0.01f;
 constexpr float CAMERA_COLLISION_SKIN = 0.2f;
 constexpr float GRAVITY = 9.8f;
 
-
 //-----------------------------------------------------------------------------------------------
 constexpr int CHUNK_BITS_X = 4;
 constexpr int CHUNK_BITS_Y = 4;

@@ -1,10 +1,10 @@
 #pragma once
+#include "Engine/Math/Vec3.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
 class Player;
 class Camera;
-struct Vec3;
 
 //-----------------------------------------------------------------------------------------------
 enum class CameraMode
@@ -32,13 +32,17 @@ public:
 	void UpdateIndependent();
 
 private:
+	void CycleCameraModes();
 	Vec3 MoveCameraPositionOutOfGeo( Vec3 const& rayStart, Vec3 const& rayFwdNormal, float rayDistance );
 
 public:
 	Player* m_player;
-	CameraMode m_cameraMode = CameraMode::OVER_SHOULDER;
+	CameraMode m_cameraMode = CameraMode::FIRST_PERSON;
 	Camera* m_worldCamera;
 
+	Vec3 m_cameraVelocity;
+
 private:
+	Vec3 m_cameraPosition;
 	float m_thirdPOVDistance = 5.f;
 };

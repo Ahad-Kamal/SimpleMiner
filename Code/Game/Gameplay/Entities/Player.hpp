@@ -30,6 +30,7 @@ public:
 	void CycleMovementModes();
 	void FreeFlyMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
 	void RegularMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
+	void CameraMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
 
 	void AddVertsForPlayer();
 	void UpdateDebug();
@@ -46,6 +47,8 @@ private:
 
 	Vec3 m_rayPosition;
 	EulerAngles m_rayOrientation;
-	bool m_lockRaycast = false;
 
+public:
+	bool m_lockRaycast = false;
+	bool m_drawRaycast = false;
 };

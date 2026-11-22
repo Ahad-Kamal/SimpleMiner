@@ -67,6 +67,7 @@ public:
 	GameState	m_nextState = GAME_STATE_ATTRACT;
 
 	bool m_debugDraw = false;
+	bool m_entityDebug = false;
 	bool m_saveChunks = false;
 	bool m_updateChunks = true;
 
