@@ -22,13 +22,16 @@ Entity::~Entity()
 //-----------------------------------------------------------------------------------------------
 void Entity::UpdatePhysics( float deltaSeconds )
 {
-	if( !m_isGrounded )
+	if( m_physicsMode == PhysicsMode::WALKING )
 	{
-		AddForce( Vec3( 0.f, 0.f, -GRAVITY ) );
-	}
-	else
-	{
-		m_velocity.z = 0.f;
+		if( !m_isGrounded )
+		{
+			AddForce( Vec3( 0.f, 0.f, -GRAVITY ) );
+		}
+		else
+		{
+			m_velocity.z = 0.f;
+		}
 	}
 
 	if( m_velocity.z < 0.f )
@@ -49,7 +52,6 @@ void Entity::UpdatePhysics( float deltaSeconds )
 
 	m_velocity += m_acceleration * deltaSeconds;
 	UpdateCollision( deltaSeconds );
-	//m_position += m_velocity * deltaSeconds;
 	m_acceleration = Vec3();
 }
 

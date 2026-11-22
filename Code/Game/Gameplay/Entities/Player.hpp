@@ -30,9 +30,11 @@ public:
 	void FreeFlyMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
 	void RegularMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor );
 
+	void AddVertsForPlayer();
 	void UpdateDebug();
 
 private:
+	VertexList m_vertices;
 	VertexList m_debugVertices;
 	World* m_owner;
 	BlockType m_blockToAdd = BlockType::GLOWSTONE;

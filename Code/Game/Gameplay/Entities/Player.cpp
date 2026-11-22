@@ -19,6 +19,12 @@ Player::Player( Vec3 const& startingPosition, EulerAngles orientation )
 	m_orientation = orientation;
 	m_position = startingPosition;
 	m_owner = m_game->m_world;
+
+	Vec3 mins = Vec3( m_position.x - PLAYER_HALF_WIDTH, m_position.y - PLAYER_HALF_WIDTH, m_position.z );
+	Vec3 maxs = Vec3( m_position.x + PLAYER_HALF_WIDTH, m_position.y + PLAYER_HALF_WIDTH, m_position.z + PLAYER_HEIGHT );
+	m_physicsBody = AABB3( mins, maxs );
+
+	m_color = Rgba8::CYAN;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -30,22 +36,33 @@ Player::~Player()
 //-----------------------------------------------------------------------------------------------
 void Player::Update( [[maybe_unused]] float deltaSeconds )
 {
+	// Physics
 	float systemDeltaSeconds = static_cast<float>( Clock::GetSystemClock().GetDeltaSeconds() );
 	if( m_physicsMode == PhysicsMode::WALKING )
 	{
 		UpdatePhysics( deltaSeconds );
+		m_isGrounded = UpdateIsGrounded( deltaSeconds );
+	}
+	else if( m_physicsMode == PhysicsMode::FLYING )
+	{
+		m_isGrounded = false;
+		UpdatePhysics( deltaSeconds );
 	}
 	else
 	{
+		m_velocity += m_acceleration * deltaSeconds;
 		m_position += m_velocity;
-	}
-	m_isGrounded = UpdateIsGrounded( deltaSeconds );
+		m_acceleration = Vec3();
 
+		m_isGrounded = false;
+	}
+
+	// Camera
 	g_game->m_worldCamera->SetPosition( Vec3( m_position.x, m_position.y, m_position.z + PLAYER_EYE_HEIGHT ) );
 	g_game->m_worldCamera->SetOrientation( m_orientation );
+	m_physicsBody.SetCenter( Vec3( m_position.x, m_position.y, m_position.z + ( PLAYER_HEIGHT * 0.5f ) ) );
 
-	UpdateDebug();
-
+	// Raycast
 	if( !m_lockRaycast )
 	{
 		m_rayPosition = Vec3( m_position.x, m_position.y, m_position.z + PLAYER_EYE_HEIGHT );
@@ -60,13 +77,22 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 		(float)RoundDownToInt( impactPos.z - result.m_impactNormal.z * 0.001f )
 	);
 	AABB3 block = AABB3( roundedImpactPos.x, roundedImpactPos.y, roundedImpactPos.z, roundedImpactPos.x + 1.f, roundedImpactPos.y + 1.f, roundedImpactPos.z + 1.f );
-	AddVertsForCube( m_debugVertices, block, Rgba8( 255, 255, 255, 100 ) );
+
+	// Verts
+	m_debugVertices.clear();
+	if( m_physicsMode != PhysicsMode::NO_CLIP )
+	{
+		AddVertsForCube( m_debugVertices, block, Rgba8( 255, 255, 255, 100 ) );
+	}
+	AddVertsForPlayer();
 	
+	// Get Block
 	if( result.m_blockIter.IsValid() )
 	{
 		m_hoveredBlock = result.m_blockIter;
 	}
 
+	// Controls
 	if( g_game->m_currentState == GAME_STATE_PLAY )
 	{
 		KeyboardControls( systemDeltaSeconds );
@@ -79,9 +105,9 @@ void Player::Render() const
 {
 	g_engine->m_render->BindDefaultShader();
 	g_engine->m_render->RenderSetup( nullptr, BlendMode::ALPHA );
-	//g_engine->m_render->ChangeDepthMode( DepthMode::READ_ONLY_ALWAYS );
+
+	g_engine->m_render->DrawVertexArray( m_vertices );
 	g_engine->m_render->DrawVertexArray( m_debugVertices );
-	//g_engine->m_render->ChangeDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -138,9 +164,11 @@ BlockType Player::GetBlockType() const
 //-----------------------------------------------------------------------------------------------
 void Player::KeyboardControls( [[maybe_unused]] float deltaSeconds )
 {
+	InputSystem* input = g_engine->m_input;
 	float speedFactor = PLAYER_SPEED;
 
-	if( g_engine->m_input->IsKeyDown( KEYCODE_SHIFT ) )
+	// Movement
+	if( input->IsKeyDown( KEYCODE_SHIFT ) )
 	{
 		speedFactor *= PLAYER_SPRINT_SPEED_MULTIPLIER;
 	}
@@ -156,44 +184,50 @@ void Player::KeyboardControls( [[maybe_unused]] float deltaSeconds )
 	}
 
 	// Yaw
-	if( g_engine->m_input->m_cursorState.m_cursorMode == CursorMode::FPS )
+	if( input->m_cursorState.m_cursorMode == CursorMode::FPS )
 	{
-		m_orientation.m_yawDegrees -= g_engine->m_input->m_cursorState.m_cursorClientDelta.x * 0.075f;
+		m_orientation.m_yawDegrees -= input->m_cursorState.m_cursorClientDelta.x * 0.075f;
 	}
 
 	// Pitch
-	if( g_engine->m_input->m_cursorState.m_cursorMode == CursorMode::FPS )
+	if( input->m_cursorState.m_cursorMode == CursorMode::FPS )
 	{
-		m_orientation.m_pitchDegrees += g_engine->m_input->m_cursorState.m_cursorClientDelta.y * 0.075f;
+		m_orientation.m_pitchDegrees += input->m_cursorState.m_cursorClientDelta.y * 0.075f;
 		m_orientation.m_pitchDegrees = GetClamped( m_orientation.m_pitchDegrees, -85.f, 85.f );
 	}
 
 	// Mine Block
-	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_LEFT_MOUSE ) )
+	if( input->WasKeyJustPressed( KEYCODE_LEFT_MOUSE ) )
 	{
 		MineBlock();
 	}
 	// Add Block
-	if( g_engine->m_input->WasKeyJustPressed( KEYCODE_RIGHT_MOUSE ) )
+	if( input->WasKeyJustPressed( KEYCODE_RIGHT_MOUSE ) )
 	{
 		AddBlock();
 	}
 	// Change Block
-	if( g_engine->m_input->WasKeyJustPressed( '1' ) )
+	if( input->WasKeyJustPressed( '1' ) )
 	{
 		m_blockToAdd = BlockType::GLOWSTONE;
 	}
-	if( g_engine->m_input->WasKeyJustPressed( '2' ) )
+	if( input->WasKeyJustPressed( '2' ) )
 	{
 		m_blockToAdd = BlockType::COBBLESTONE;
 	}
-	if( g_engine->m_input->WasKeyJustPressed( '3' ) )
+	if( input->WasKeyJustPressed( '3' ) )
 	{
 		m_blockToAdd = BlockType::CHISELED_BRICK;
 	}
 
+	// Cycle Modes
+	if( input->WasKeyJustPressed( 'V' ) )
+	{
+		CycleMovementModes();
+	}
+
 	// Lock Raycast
-	//if( g_engine->m_input->WasKeyJustPressed( ' ' ) )
+	//if( input->WasKeyJustPressed( ' ' ) )
 	//{
 	//	m_lockRaycast = !m_lockRaycast;
 	//}
@@ -284,49 +318,67 @@ void Player::ControllerControls( float deltaSeconds )
 //-----------------------------------------------------------------------------------------------
 void Player::CycleMovementModes()
 {
+	switch( m_physicsMode )
+	{
+		case PhysicsMode::WALKING:
+			m_physicsMode = PhysicsMode::FLYING;
+			break;
 
+		case PhysicsMode::FLYING:
+			m_physicsMode = PhysicsMode::NO_CLIP;
+			break;
+
+		case PhysicsMode::NO_CLIP:
+			m_physicsMode = PhysicsMode::WALKING;
+			break;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
-void Player::FreeFlyMovement( float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
+void Player::FreeFlyMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& forwardVector, float speedFactor )
 {
 	m_velocity = Vec3();
+
+	if( m_physicsMode == PhysicsMode::FLYING )
+	{
+		speedFactor *= 10.f;
+	}
 
 	// Left and Right
 	if( g_engine->m_input->IsKeyDown( 'A' ) )
 	{
-		m_velocity.x += forwardVector.GetRotated90DegreesAboutZ().x * deltaSeconds * speedFactor;
-		m_velocity.y += forwardVector.GetRotated90DegreesAboutZ().y * deltaSeconds * speedFactor;
+		Vec3 direction = Vec3( forwardVector.GetRotated90DegreesAboutZ().x, forwardVector.GetRotated90DegreesAboutZ().y, 0.f );
+		MoveInDirection( direction, speedFactor );
 
 	}
 	if( g_engine->m_input->IsKeyDown( 'D' ) )
 	{
-		m_velocity.x -= forwardVector.GetRotated90DegreesAboutZ().x * deltaSeconds * speedFactor;
-		m_velocity.y -= forwardVector.GetRotated90DegreesAboutZ().y * deltaSeconds * speedFactor;
+		Vec3 direction = Vec3( -forwardVector.GetRotated90DegreesAboutZ().x, -forwardVector.GetRotated90DegreesAboutZ().y, 0.f );
+		MoveInDirection( direction, speedFactor );
 	}
 
 	// Forward and Back
 	if( g_engine->m_input->IsKeyDown( 'W' ) )
 	{
-		m_velocity.x += forwardVector.x * deltaSeconds * speedFactor;
-		m_velocity.y += forwardVector.y * deltaSeconds * speedFactor;
-		m_velocity.z += forwardVector.z * deltaSeconds * speedFactor;
+		Vec3 direction = Vec3( forwardVector.x, forwardVector.y, forwardVector.z );
+		MoveInDirection( direction, speedFactor );
 	}
 	if( g_engine->m_input->IsKeyDown( 'S' ) )
 	{
-		m_velocity.x -= forwardVector.x * deltaSeconds * speedFactor;
-		m_velocity.y -= forwardVector.y * deltaSeconds * speedFactor;
-		m_velocity.z -= forwardVector.z * deltaSeconds * speedFactor;
+		Vec3 direction = Vec3( -forwardVector.x, -forwardVector.y, -forwardVector.z );
+		MoveInDirection( direction, speedFactor );
 	}
 
 	// Up and Down
 	if( g_engine->m_input->IsKeyDown( 'Q' ) )
 	{
-		m_velocity.z += deltaSeconds * speedFactor;
+		Vec3 direction = Vec3( 0.f, 0.f, forwardVector.z );
+		MoveInDirection( direction, speedFactor );
 	}
 	if( g_engine->m_input->IsKeyDown( 'E' ) )
 	{
-		m_velocity.z -= deltaSeconds * speedFactor;
+		Vec3 direction = Vec3( 0.f, 0.f, -forwardVector.z );
+		MoveInDirection( direction, speedFactor );
 	}
 }
 
@@ -366,6 +418,41 @@ void Player::RegularMovement( [[maybe_unused]] float deltaSeconds, Vec3 const& f
 			m_isGrounded = false;
 		}
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void Player::AddVertsForPlayer()
+{
+	// f = forward, b = back, r = right, l = left, d = down, c = center, u = up
+	m_vertices.clear();
+
+	Vec3 backLeftDown = m_physicsBody.m_mins;
+	Vec3 backRightDown = Vec3( m_physicsBody.m_mins.x, m_physicsBody.m_maxs.y, m_physicsBody.m_mins.z );
+	Vec3 forwardRightDown = Vec3( m_physicsBody.m_maxs.x, m_physicsBody.m_maxs.y, m_physicsBody.m_mins.z );
+	Vec3 forwardLeftDown = Vec3( m_physicsBody.m_maxs.x, m_physicsBody.m_mins.y, m_physicsBody.m_mins.z );
+
+	Vec3 backLeftUp = Vec3( m_physicsBody.m_mins.x, m_physicsBody.m_mins.y, m_physicsBody.m_maxs.z );
+	Vec3 backRightUp = Vec3( m_physicsBody.m_mins.x, m_physicsBody.m_maxs.y, m_physicsBody.m_maxs.z );
+	Vec3 forwardRightUp = m_physicsBody.m_maxs;
+	Vec3 forwardLeftUp = Vec3( m_physicsBody.m_maxs.x, m_physicsBody.m_mins.y, m_physicsBody.m_maxs.z );
+
+	// Bottom
+	AddVertsForCylinder3D( m_vertices, backLeftDown, backRightDown, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, backRightDown, forwardRightDown, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, forwardRightDown, forwardLeftDown, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, forwardLeftDown, backLeftDown, 0.01f, 4, m_color );
+
+	// Top
+	AddVertsForCylinder3D( m_vertices, backLeftUp, backRightUp, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, backRightUp, forwardRightUp, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, forwardRightUp, forwardLeftUp, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, forwardLeftUp, backLeftUp, 0.01f, 4, m_color );
+
+	// Sides
+	AddVertsForCylinder3D( m_vertices, backLeftDown, backLeftUp, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, backRightDown, backRightUp, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, forwardRightDown, forwardRightUp, 0.01f, 4, m_color );
+	AddVertsForCylinder3D( m_vertices, forwardLeftDown, forwardLeftUp, 0.01f, 4, m_color );
 }
 
 //-----------------------------------------------------------------------------------------------
