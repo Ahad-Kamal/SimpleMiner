@@ -47,8 +47,9 @@ void Entity::UpdatePhysics( float deltaSeconds )
 		m_velocity.GetClampledToMaxLength( PLAYER_MAX_SPEED );
 	}
 
-	m_position += m_velocity * deltaSeconds;
 	m_velocity += m_acceleration * deltaSeconds;
+	UpdateCollision( deltaSeconds );
+	//m_position += m_velocity * deltaSeconds;
 	m_acceleration = Vec3();
 }
 
@@ -110,32 +111,33 @@ GameRaycasts Entity::MakeGroundRaycasts( float deltaSeconds )
 	Vec3 blRayStart = Vec3( m_position.x - PLAYER_HALF_WIDTH, m_position.y - PLAYER_HALF_WIDTH, m_position.z );
 
 	GameRaycasts raycasts;
+	float distance = -m_velocity.z * deltaSeconds;
+	if( distance == 0.f )
+	{
+		distance = 0.05f;
+	}
 
 	GameRaycastResult frRaycast;
 	frRaycast.m_rayStartPos = frRayStart;
 	frRaycast.m_rayFwdNormal = Vec3( 0.f, 0.f, -1.f );
-	float distance = -m_velocity.z * deltaSeconds;
 	frRaycast.m_rayMaxLength = distance;
 	raycasts.push_back( frRaycast );
 
 	GameRaycastResult flRaycast;
 	flRaycast.m_rayStartPos = flRayStart;
 	flRaycast.m_rayFwdNormal = Vec3( 0.f, 0.f, -1.f );
-	distance = -m_velocity.z * deltaSeconds;
 	flRaycast.m_rayMaxLength = distance;
 	raycasts.push_back( flRaycast );
 
 	GameRaycastResult brRaycast;
 	brRaycast.m_rayStartPos = brRayStart;
 	brRaycast.m_rayFwdNormal = Vec3( 0.f, 0.f, -1.f );
-	distance = -m_velocity.z * deltaSeconds;
 	brRaycast.m_rayMaxLength = distance;
 	raycasts.push_back( brRaycast );
 
 	GameRaycastResult blRaycast;
 	blRaycast.m_rayStartPos = blRayStart;
 	blRaycast.m_rayFwdNormal = Vec3( 0.f, 0.f, -1.f );
-	distance = -m_velocity.z * deltaSeconds;
 	blRaycast.m_rayMaxLength = distance;
 	raycasts.push_back( blRaycast );
 
@@ -158,7 +160,7 @@ bool Entity::UpdateIsGrounded( float deltaSeconds )
 			didHit = true;
 		}
 
-		DebugAddWorldArrow( raycast.m_rayStartPos, raycast.m_impactPos, 0.02f, 0.f, Rgba8::GREEN, Rgba8::GREEN, DebugRenderMode::X_RAY );
+		DebugAddWorldArrow( raycast.m_rayStartPos, raycast.m_impactPos, 0.02f, 0.f, Rgba8::YELLOW, Rgba8::YELLOW, DebugRenderMode::X_RAY );
 	}
 
 	return didHit;
@@ -262,4 +264,57 @@ GameRaycasts Entity::MakeCollisionRaycasts( float deltaSeconds )
 	bluRaycast.m_rayFwdNormal = rayFwdNormal;
 	bluRaycast.m_rayMaxLength = distance;
 	raycasts.push_back( bluRaycast );
+
+	return raycasts;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Entity::UpdateCollision( float deltaSeconds )
+{
+	int hitCount = 0;
+	Vec3 remainingDisplacement = m_velocity * deltaSeconds;
+	float remainingDistance = remainingDisplacement.GetLength();
+
+	while( remainingDistance > 0.f && hitCount < 3 )
+	{
+		GameRaycasts raycasts = MakeCollisionRaycasts( deltaSeconds );
+		GameRaycastResult& closestImpactRay = raycasts[ 0 ];
+		float closestImpactDist = FLT_MAX;
+		
+		for( unsigned int rayIndex = 0; rayIndex < raycasts.size(); rayIndex++ )
+		{
+			GameRaycastResult& currentRay = raycasts[ rayIndex ];
+			g_game->m_world->RaycastVsWorld( currentRay );
+
+			if( currentRay.m_didImpact )
+			{
+				float rayDotNormal = DotProduct3D( currentRay.m_rayFwdNormal, currentRay.m_impactNormal );
+				if( rayDotNormal < 0.f && currentRay.m_implactDist < closestImpactDist )
+				{
+					closestImpactDist = currentRay.m_implactDist;
+					closestImpactRay = currentRay;
+				}
+			}
+
+			DebugAddWorldArrow( currentRay.m_rayStartPos, currentRay.m_impactPos, 0.01f, 0.f, Rgba8::GREEN, Rgba8::GREEN, DebugRenderMode::X_RAY );
+		}
+
+		if( closestImpactDist == FLT_MAX )
+		{
+			m_position += remainingDisplacement;
+			remainingDistance -= remainingDistance;
+			continue;
+		}
+
+		Vec3 movementDirection = remainingDisplacement.GetNormalized();
+		float movementDist = closestImpactDist - COLLISION_SKIN;
+		Vec3 movementAmt = movementDirection * movementDist;
+
+		m_position += movementAmt;
+		remainingDisplacement -= movementAmt;
+		remainingDisplacement -= DotProduct3D( remainingDisplacement, closestImpactRay.m_impactNormal ) * closestImpactRay.m_impactNormal;
+		remainingDistance = remainingDisplacement.GetLength();
+		m_velocity -= DotProduct3D( m_velocity, closestImpactRay.m_impactNormal ) * closestImpactRay.m_impactNormal;
+		hitCount++;
+	}
 }

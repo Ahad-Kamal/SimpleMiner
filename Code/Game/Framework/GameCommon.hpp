@@ -104,12 +104,13 @@ constexpr float PLAYER_WIDTH = 0.6f;
 constexpr float PLAYER_HALF_WIDTH = PLAYER_WIDTH * 0.5f;
 constexpr float PLAYER_EYE_HEIGHT = 1.65f;
 constexpr float PLAYER_CENTER_HEIGHT = PLAYER_HEIGHT * 0.5f;
-constexpr float PLAYER_JUMP_HEIGHT = 1.6f * 10.f;
+constexpr float PLAYER_JUMP_HEIGHT = 1.6f * 15.f;
 constexpr float PLAYER_SPEED = 3.f;
 constexpr float PLAYER_SPRINT_SPEED_MULTIPLIER = 3.f;
 constexpr float PLAYER_MAX_SPEED = 10.f;
 constexpr float ENTITY_DRAG = 9.f;
 constexpr float GRAVITY = 9.8f;
+constexpr float COLLISION_SKIN = 0.01f;
 
 //-----------------------------------------------------------------------------------------------
 constexpr int CHUNK_BITS_X = 4;

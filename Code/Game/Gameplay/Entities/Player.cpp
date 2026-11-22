@@ -71,9 +71,7 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	{
 		KeyboardControls( systemDeltaSeconds );
 		//ControllerControls( systemDeltaSeconds );
-	}
-
-	
+	}	
 }
 
 //-----------------------------------------------------------------------------------------------
