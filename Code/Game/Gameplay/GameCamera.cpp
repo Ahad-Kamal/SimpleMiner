@@ -171,6 +171,11 @@ void GameCamera::CycleCameraModes()
 //-----------------------------------------------------------------------------------------------
 Vec3 GameCamera::MoveCameraPositionOutOfGeo( Vec3 const& rayStart, Vec3 const& rayFwdNormal, float rayDistance )
 {
+	if( m_player->m_physicsMode == PhysicsMode::NO_CLIP )
+	{
+		return rayStart + ( rayFwdNormal * rayDistance );
+	}
+
 	GameRaycastResult raycast;
 	raycast.m_rayStartPos = rayStart;
 	raycast.m_rayFwdNormal = rayFwdNormal;
