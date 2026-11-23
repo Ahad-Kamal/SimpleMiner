@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine/Math/Vec3.hpp"
+#include <string>
 
 
 //-----------------------------------------------------------------------------------------------
@@ -31,6 +32,8 @@ public:
 	void UpdateSpectatorXY();
 	void UpdateIndependent();
 
+	std::string GetCameraModeAsString();
+
 private:
 	void CycleCameraModes();
 	Vec3 MoveCameraPositionOutOfGeo( Vec3 const& rayStart, Vec3 const& rayFwdNormal, float rayDistance );
@@ -40,9 +43,9 @@ public:
 	CameraMode m_cameraMode = CameraMode::FIRST_PERSON;
 	Camera* m_worldCamera;
 
+	Vec3 m_cameraPosition;
 	Vec3 m_cameraVelocity;
 
 private:
-	Vec3 m_cameraPosition;
 	float m_thirdPOVDistance = 5.f;
 };

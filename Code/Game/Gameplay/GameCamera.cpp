@@ -103,6 +103,30 @@ void GameCamera::UpdateIndependent()
 }
 
 //-----------------------------------------------------------------------------------------------
+std::string GameCamera::GetCameraModeAsString()
+{
+	switch( m_cameraMode )
+	{
+		case CameraMode::FIRST_PERSON:
+			return "First Person";
+
+		case CameraMode::OVER_SHOULDER:
+			return "Over Shoulder";
+
+		case CameraMode::SPECTATOR:
+			return "Spectator";
+
+		case CameraMode::SPECTATOR_XY:
+			return "Spectator XY";
+
+		case CameraMode::INDEPENDENT:
+			return "Independent";
+	}
+
+	return "";
+}
+
+//-----------------------------------------------------------------------------------------------
 void GameCamera::CycleCameraModes()
 {
 	switch( m_cameraMode )

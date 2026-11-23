@@ -4,6 +4,7 @@
 #include "Game/Gameplay/GameCamera.hpp"
 #include "Game/Framework/BlockIterator.hpp"
 #include "Engine/Core/VertexUtils.hpp"
+#include <string>
 
 
 //-----------------------------------------------------------------------------------------------
@@ -35,12 +36,14 @@ public:
 	void AddVertsForPlayer();
 	void UpdateDebug();
 
+	std::string GetPhysicsModeAsString();
+
 private:
 	World* m_owner;
-	GameCamera m_gameCamera;
 
 	VertexList m_vertices;
 	VertexList m_debugVertices;
+	VertexList m_debugBasisVerts;
 
 	BlockType m_blockToAdd = BlockType::GLOWSTONE;
 	BlockIterator m_hoveredBlock;
@@ -49,6 +52,7 @@ private:
 	EulerAngles m_rayOrientation;
 
 public:
+	GameCamera m_gameCamera;
 	bool m_lockRaycast = false;
 	bool m_drawRaycast = false;
 };

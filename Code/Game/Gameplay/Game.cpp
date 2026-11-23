@@ -231,13 +231,13 @@ void Game::UpdateEntities( float deltaSeconds )
 	}
 
 	m_world->Update( deltaSeconds );
-	//m_player->Update( deltaSeconds );
+	Player* player = m_world->m_player;
 
 	// Note: update this to properly scale with screen size
 	if( m_debugDraw )
 	{
 		AABB2 positionBox = AABB2( 162.f, 784.f, 800.f, 799.f );
-		std::string positionText = Stringf( "Position: %.2f, %.2f, %.2f", m_world->m_player->m_position.x, m_world->m_player->m_position.y, m_world->m_player->m_position.z );
+		std::string positionText = Stringf( "Position: %.2f, %.2f, %.2f", player->m_position.x, player->m_position.y, player->m_position.z );
 		DebugAddScreenText( positionText, positionBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
 		AABB2 chunkBox = AABB2( 162.f, 765.f, 800.f, 780.f );
@@ -251,7 +251,7 @@ void Game::UpdateEntities( float deltaSeconds )
 		DebugAddScreenText( controlText, controlBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
 		AABB2 blockBox = AABB2( 162.f, 765.f, 1600.f, 780.f );
-		BlockType blockType = m_world->m_player->GetBlockType();
+		BlockType blockType = player->GetBlockType();
 		BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( blockType );
 		std::string typeText = "Current Block Type: " + blockDef.GetName() + "; [1] Glowstone, [2] Cobblestone, [3] ChiseledBrick";
 		std::string blockText = Stringf( typeText.c_str() );
@@ -262,6 +262,15 @@ void Game::UpdateEntities( float deltaSeconds )
 		//DebugAddScreenText( chunkText, chunkBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 	}
 
+	AABB2 modesBox = AABB2( 162.f, 730.f, 1400.f, 764.f );
+	std::string modesText = "Change Camera Mode (C); Change Physics Mode (V)";
+	modesText = Stringf( modesText.c_str() );
+	DebugAddScreenText( modesText, modesBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
+
+	AABB2 stateBox = AABB2( 162.f, 720.f, 1400.f, 745.f );
+	std::string stateText = "Current Physics Mode: " + player->GetPhysicsModeAsString() + "; Current Camera Mode: " + player->m_gameCamera.GetCameraModeAsString();
+	stateText = Stringf( stateText.c_str() );
+	DebugAddScreenText( stateText, stateBox, 15.f, Vec2( 0.f, 1.f ), 0.f );
 
 	AABB2 timeBox = AABB2( 800.f, 784.f, 1439.f, 799.f );
 	float totalSeconds = static_cast<float>( Clock::GetSystemClock().GetTotalSeconds() );

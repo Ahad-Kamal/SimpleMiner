@@ -62,10 +62,6 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	// Camera
 	m_gameCamera.Update();
 
-	// Debug
-	m_debugVertices.clear();
-	UpdateDebug();
-
 	// Raycast
 	if( !m_lockRaycast )
 	{
@@ -83,6 +79,7 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	AABB3 block = AABB3( roundedImpactPos.x, roundedImpactPos.y, roundedImpactPos.z, roundedImpactPos.x + 1.f, roundedImpactPos.y + 1.f, roundedImpactPos.z + 1.f );
 
 	// Verts
+	m_debugVertices.clear();
 	if( m_physicsMode != PhysicsMode::NO_CLIP )
 	{
 		AddVertsForCube( m_debugVertices, block, Rgba8( 255, 255, 255, 100 ) );
@@ -97,6 +94,9 @@ void Player::Update( [[maybe_unused]] float deltaSeconds )
 	{
 		AddVertsForPlayer();
 	}
+
+	// Debug
+	UpdateDebug();
 	
 	// Get Block
 	if( result.m_blockIter.IsValid() )
@@ -120,6 +120,10 @@ void Player::Render() const
 
 	g_engine->m_render->DrawVertexArray( m_vertices );
 	g_engine->m_render->DrawVertexArray( m_debugVertices );
+
+	g_engine->m_render->ChangeDepthMode( DepthMode::READ_ONLY_ALWAYS );
+	g_engine->m_render->DrawVertexArray( m_debugBasisVerts );
+	g_engine->m_render->ChangeDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -523,16 +527,13 @@ void Player::AddVertsForPlayer()
 //-----------------------------------------------------------------------------------------------
 void Player::UpdateDebug()
 {
-	if( m_gameCamera.m_cameraMode != CameraMode::SPECTATOR && m_gameCamera.m_cameraMode != CameraMode::SPECTATOR_XY )
-	{
-		return;
-	}
-
 	// Debug Basis
-	if( m_game->m_entityDebug )
+	m_debugBasisVerts.clear();
+
+	if( m_drawRaycast )
 	{
-		Vec3 forwardVector = GetModelToWorldTransform().GetIBasis3D().GetNormalized();
-		Vec3 basisPos = m_position + ( forwardVector * 50.f );
+		Vec3 forwardVector = m_gameCamera.m_worldCamera->GetCameraToWorldTransform().GetIBasis3D().GetNormalized();
+		Vec3 basisPos = m_gameCamera.m_cameraPosition + ( forwardVector * 50.f );
 
 		Vec3 xArrowMid = Vec3( basisPos.x + 0.9f, basisPos.y, basisPos.z );
 		Vec3 xArrowEnd = Vec3( basisPos.x + 1.25f, basisPos.y, basisPos.z );
@@ -541,8 +542,26 @@ void Player::UpdateDebug()
 		Vec3 zArrowMid = Vec3( basisPos.x, basisPos.y, basisPos.z + 0.9f );
 		Vec3 zArrowEnd = Vec3( basisPos.x, basisPos.y, basisPos.z + 1.25f );
 
-		AddVertsForArrow3D( m_debugVertices, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED, Rgba8::RED );
-		AddVertsForArrow3D( m_debugVertices, basisPos, yArrowMid, yArrowEnd, 0.25f, 32, Rgba8::GREEN, Rgba8::GREEN );
-		AddVertsForArrow3D( m_debugVertices, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );
+		AddVertsForArrow3D( m_debugBasisVerts, basisPos, xArrowMid, xArrowEnd, 0.25f, 32, Rgba8::RED, Rgba8::RED );
+		AddVertsForArrow3D( m_debugBasisVerts, basisPos, yArrowMid, yArrowEnd, 0.25f, 32, Rgba8::GREEN, Rgba8::GREEN );
+		AddVertsForArrow3D( m_debugBasisVerts, basisPos, zArrowMid, zArrowEnd, 0.25f, 32, Rgba8::BLUE, Rgba8::BLUE );
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+std::string Player::GetPhysicsModeAsString()
+{
+	switch( m_physicsMode )
+	{
+		case PhysicsMode::WALKING:
+			return "Walking";
+
+		case PhysicsMode::FLYING:
+			return "Flying";
+
+		case PhysicsMode::NO_CLIP:
+			return "No Clip";
+	}
+
+	return "";
 }
