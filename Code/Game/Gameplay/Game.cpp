@@ -124,6 +124,12 @@ void Game::Render() const
 //-----------------------------------------------------------------------------------------------
 void Game::Shutdown()
 {
+	g_engine->m_jobSys->WaitForPendingJobs();
+	g_engine->m_jobSys->WaitForExecutingJobs();
+
+	delete m_world;
+	m_world = nullptr;
+
 	delete m_gameClock;
 	m_gameClock = nullptr;
 
