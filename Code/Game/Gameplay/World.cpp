@@ -132,7 +132,10 @@ void World::Update( float deltaSeconds )
 	// Update Chunks
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
-		chunk->Update();
+		if( chunk->m_state == ChunkState::IDLE )
+		{
+			chunk->Update();
+		}
 	}
 
 	CheckForDirtyChunks();

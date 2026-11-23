@@ -126,6 +126,7 @@ void Game::Shutdown()
 {
 	g_engine->m_jobSys->WaitForPendingJobs();
 	g_engine->m_jobSys->WaitForExecutingJobs();
+	m_world->ActivateCompletedChunks();
 
 	delete m_world;
 	m_world = nullptr;
