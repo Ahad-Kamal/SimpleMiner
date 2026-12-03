@@ -10,7 +10,7 @@
 <BlockDefinition name="Iron" isVisible="true" isSolid="true" isOpaque="true" sideSpriteCoords="7, 0" topSpriteCoords="7, 0" bottomSpriteCoords="7, 0"/>
 <BlockDefinition name="Gold" isVisible="true" isSolid="true" isOpaque="true" sideSpriteCoords="0, 1" topSpriteCoords="0, 1" bottomSpriteCoords="0, 1"/>
 <BlockDefinition name="Diamond" isVisible="true" isSolid="true" isOpaque="true" sideSpriteCoords="1, 1" topSpriteCoords="1, 1" bottomSpriteCoords="1, 1"/>
-<BlockDefinition name="Water" isVisible="true" isSolid="true" isOpaque="true" sideSpriteCoords="0, 0" topSpriteCoords="0, 0" bottomSpriteCoords="0, 0"/>
+<BlockDefinition name="Water" isVisible="true" isSolid="false" isOpaque="false" sideSpriteCoords="0, 0" topSpriteCoords="0, 0" bottomSpriteCoords="0, 0"/>
 <BlockDefinition name="Glowstone" isVisible="true" isSolid="true" isOpaque="true" indoorLighting="15" sideSpriteCoords="4, 1" topSpriteCoords="4, 1" bottomSpriteCoords="4, 1"/>
 <BlockDefinition name="Cobblestone" isVisible="true" isSolid="true" isOpaque="true" sideSpriteCoords="5, 1" topSpriteCoords="5, 1" bottomSpriteCoords="5, 1"/>
 <BlockDefinition name="ChiseledBrick" isVisible="true" isSolid="true" isOpaque="true" sideSpriteCoords="6, 1" topSpriteCoords="6, 1" bottomSpriteCoords="6, 1"/>
