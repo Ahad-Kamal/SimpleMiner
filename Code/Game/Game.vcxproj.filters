@@ -112,5 +112,8 @@
     <FxCompile Include="..\..\Run\Data\Shaders\WorldShader.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="..\..\Run\Data\Shaders\WorldPBRShader.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

@@ -92,6 +92,15 @@ World::World()
 {
 	g_game->m_world = this;
 	m_chunkTexture = &g_terrainSpriteSheet->GetTexture();
+	m_chunkNormalTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Dokucraft_Normal_32px.jpg" );
+	m_chunkMetalTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Dokucraft_Metallic_32px.jpg" );
+	m_chunkRoughTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Dokucraft_Roughness_32px.jpg" );
+	m_chunkAmbOclTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Dokucraft_AO_32px.jpg" );
+
+	g_engine->m_render->BindTexture( m_chunkNormalTexture, 1 );
+	g_engine->m_render->BindTexture( m_chunkMetalTexture, 2 );
+	g_engine->m_render->BindTexture( m_chunkRoughTexture, 3 );
+	g_engine->m_render->BindTexture( m_chunkAmbOclTexture, 4 );
 
 	//m_player = new Player( Vec3( -30.f, -50.f, 150.f ), EulerAngles( 45.f, 45.f, 0.f ) );
 	//m_player = new Player( Vec3( 180.f, 3.f, 90.f ), EulerAngles( 45.f, 45.f, 0.f ) );
@@ -200,7 +209,7 @@ void World::Update( float deltaSeconds )
 //-----------------------------------------------------------------------------------------------
 void World::Render() const
 {
-	Shader* worldShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/WorldShader", VertexType::VERTEX_PCUTBN );
+	Shader* worldShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/WorldPBRShader", VertexType::VERTEX_PCUTBN );
 	g_engine->m_render->BindShader( worldShader );
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{

@@ -76,8 +76,13 @@ private:
 public:
 	ChunkMap m_activeChunks;
 	BlockIterDeque m_dirtyBlocks;
-	Texture* m_chunkTexture = nullptr;
 	Player* m_player = nullptr;	
+
+	Texture* m_chunkTexture = nullptr;
+	Texture* m_chunkNormalTexture = nullptr;
+	Texture* m_chunkMetalTexture = nullptr;
+	Texture* m_chunkRoughTexture = nullptr;
+	Texture* m_chunkAmbOclTexture = nullptr;
 
 private:
 	Clock* m_worldClock;

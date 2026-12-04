@@ -99,6 +99,8 @@ void Game::Update()
 
 	m_screenCamera->SetOrthoView( Vec2( 0.f, 0.f ), Vec2( SCREEN_SIZE_X, SCREEN_SIZE_Y ) );
 	m_worldCamera->SetPerspectiveView( 2.f, 60.f, 0.1f, 1000.f );
+
+	g_engine->m_render->SetPerFrameConstants( 0, m_world->m_player->m_gameCamera.m_cameraPosition );
 }
 
 //-----------------------------------------------------------------------------------------------
