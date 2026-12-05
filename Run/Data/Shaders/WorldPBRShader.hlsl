@@ -234,7 +234,7 @@ float4 PixelMain( PixelInput input ) : SV_Target0
     float3 tbnMicroNormal = normalize( DecodeRGBtoXYZ( normalTexel.rgb ) );
     float3 worldMicroNormal = normalize( mul( tbnMicroNormal, tbnToWorld ) ); // surface normal
     float3 pixelToCameraNormal = normalize( c_cameraPosition - worldPosition ); // view vector
-    float3 pixelToLightNormal = normalize( -c_sunDirection ); // light direction
+    float3 pixelToLightNormal = normalize( c_sunDirection ); // light direction
     float3 halfNormal = normalize( pixelToLightNormal + pixelToCameraNormal );
 	
     // BRDF
