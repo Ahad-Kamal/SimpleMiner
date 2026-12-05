@@ -100,7 +100,7 @@ void Chunk::Render() const
 {
 	if( m_canRender )
 	{
-		g_engine->m_render->RenderSetup( m_owner->m_chunkTexture );
+		g_engine->m_render->RenderSetup( m_owner->m_chunkTexture, m_owner->m_chunkNormalTexture );
 		g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_indices.size() ), m_vbo, m_ibo );
 	}
 	if( g_game->m_debugDraw )

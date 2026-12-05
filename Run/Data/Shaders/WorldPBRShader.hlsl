@@ -49,7 +49,7 @@ cbuffer ModelConstants : register( b3 )
 cbuffer WorldConstants : register( b8 )
 {
     float3 c_position;
-    float WORLD_EMPTY_PADDING;
+    float c_sunIntensity;
     float4 c_indoorLightColor;
     float4 c_outdoorLightColor;
     float4 c_skyColor;
@@ -211,12 +211,19 @@ float4 PixelMain( PixelInput input ) : SV_Target0
 	float4 baseColor = albedoTexel * modelColor;
     
     // Lighting
+    //float outdoorLight = input.color.r;
+    //float indoorLight = input.color.g;
+    
     float4 faceLightColor = input.color.bbbb;
     float4 outdoorLightColor = input.color.rrrr;
     float4 indoorLightColor = input.color.gggg;
-    float4 lightColor = faceLightColor * ( 1.f - ( 1.f - indoorLightColor ) * ( 1.f - outdoorLightColor ) );
-    float4 litColor = baseColor * float4( lightColor.rgb, 1.f );
-	
+    
+    float4 outdoorLight = outdoorLightColor * c_skyColor;
+    float4 indoorLight = indoorLightColor * c_indoorLightColor;
+    
+    float4 lightColor = faceLightColor * ( 1.f - ( 1.f - indoorLight ) * ( 1.f - outdoorLight ) );
+	//float4 lightColor = saturate( float4( outdoorLight + indoorLight, baseColor.a ) );
+    
     // TBN to World
     float3 worldPosition = input.worldPosition;
     float3 worldTangent = normalize( input.worldTangent );
@@ -225,7 +232,7 @@ float4 PixelMain( PixelInput input ) : SV_Target0
     float3x3 tbnToWorld = float3x3( worldTangent, worldBitangent, worldNormal );
     
     // Micro normals
-    float3 sunDirection = float3( 0.f, 1.f, -1.f );
+    float3 sunDirection = normalize( float3( 1.f, 0.f, -1.f ) );
     float3 tbnMicroNormal = normalize( DecodeRGBtoXYZ( normalTexel.rgb ) );
     float3 worldMicroNormal = normalize( mul( tbnMicroNormal, tbnToWorld ) ); // surface normal
     float3 pixelToCameraNormal = normalize( c_cameraPosition - worldPosition ); // view vector
@@ -244,13 +251,13 @@ float4 PixelMain( PixelInput input ) : SV_Target0
     // Energy Conservation
     float3 ks = F;
     float3 kd = ( 1.0f - ks ) * ( 1.0f - metallic );
-    float3 diffuse = kd * ( litColor.rgb / PI );
+    float3 diffuse = kd * ( baseColor.rgb / PI );
     
     // Light Radiance
-    float3 radiance = ( diffuse + specular ) * c_outdoorLightColor.rgb * max( dot( worldMicroNormal, pixelToLightNormal ), 0.f );
+    float3 radiance = ( diffuse + specular ) * c_outdoorLightColor.rgb * c_sunIntensity * max( dot( worldMicroNormal, pixelToLightNormal ), 0.f );
    
 	// Ambiance
-     float3 ambiance = baseColor.rgb * litColor.rgb * ao;
+    float3 ambiance = baseColor.rgb * lightColor.rgb * ao;
     
     // Final Color
     float4 finalColor = float4( ambiance + radiance, baseColor.a );
@@ -259,9 +266,8 @@ float4 PixelMain( PixelInput input ) : SV_Target0
     float fogPercent = ( distance - c_minFogDistance ) / ( c_maxFogDistance - c_minFogDistance );
     fogPercent = clamp( fogPercent, c_minFogPercent, c_maxFogPercent );
 	
-    float4 color = lerp( finalColor, c_skyColor, fogPercent );
-	//float4 color = litColor;
-	
+    float4 color = lerp( finalColor, c_skyColor, fogPercent );	
 	clip( color.a - 0.01f );
+    
 	return float4( color );
 }

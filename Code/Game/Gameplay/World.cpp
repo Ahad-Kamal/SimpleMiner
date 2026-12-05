@@ -565,6 +565,7 @@ void World::ProcessNextDirtyLightBlock()
 		return;
 	}
 	Block* block = blockIter.GetBlock();
+	BlockDefinition blockDef = BlockDefinition::GetBlockDefFromType( block->m_type );
 
 	// Get Neighbors
 	BlockIterator northNeighbor = blockIter.GetNorthNeighbor();
@@ -576,7 +577,7 @@ void World::ProcessNextDirtyLightBlock()
 
 	// Compute Light Value
 	unsigned int outdoorLightValue = block->GetIsSky() ? 15 : 0;
-	unsigned int indoorLightValue = block->GetIndoorLighting();
+	unsigned int indoorLightValue = blockDef.GetIndoorLighting();
 
 	if( northNeighbor.IsValid() )
 	{

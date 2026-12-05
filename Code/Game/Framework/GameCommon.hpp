@@ -18,7 +18,7 @@ class ConstantBuffer;
 struct WorldConstants
 {
 	Vec3 c_cameraPosition;
-	float WORLD_EMPTY_PADDING;
+	float c_sunIntensity;
 	Vec4 c_indoorLightColor;
 	Vec4 c_outdoorLightColor;
 	Vec4 c_skyColor;

@@ -34,6 +34,7 @@ void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Ve
 {
 	WorldConstants worldConstants;
 	worldConstants.c_cameraPosition = cameraPosition;
+	worldConstants.c_sunIntensity = 1.f;
 	worldConstants.c_indoorLightColor = Vec4( 255, 230, 204, 255 ).ConvertFromColor();
 	worldConstants.c_outdoorLightColor = outdoorColor;
 	worldConstants.c_skyColor = skyColor;
