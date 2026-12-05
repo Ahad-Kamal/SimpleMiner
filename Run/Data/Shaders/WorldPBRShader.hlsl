@@ -49,6 +49,8 @@ cbuffer ModelConstants : register( b3 )
 cbuffer WorldConstants : register( b8 )
 {
     float3 c_position;
+    float WORLD_EMPTY_PADDING;
+    float3 c_sunDirection;
     float c_sunIntensity;
     float4 c_indoorLightColor;
     float4 c_outdoorLightColor;
@@ -210,10 +212,7 @@ float4 PixelMain( PixelInput input ) : SV_Target0
 	float4 modelColor = c_modelColor;
 	float4 baseColor = albedoTexel * modelColor;
     
-    // Lighting
-    //float outdoorLight = input.color.r;
-    //float indoorLight = input.color.g;
-    
+    // Lighting    
     float4 faceLightColor = input.color.bbbb;
     float4 outdoorLightColor = input.color.rrrr;
     float4 indoorLightColor = input.color.gggg;
@@ -222,7 +221,6 @@ float4 PixelMain( PixelInput input ) : SV_Target0
     float4 indoorLight = indoorLightColor * c_indoorLightColor;
     
     float4 lightColor = faceLightColor * ( 1.f - ( 1.f - indoorLight ) * ( 1.f - outdoorLight ) );
-	//float4 lightColor = saturate( float4( outdoorLight + indoorLight, baseColor.a ) );
     
     // TBN to World
     float3 worldPosition = input.worldPosition;
@@ -232,11 +230,11 @@ float4 PixelMain( PixelInput input ) : SV_Target0
     float3x3 tbnToWorld = float3x3( worldTangent, worldBitangent, worldNormal );
     
     // Micro normals
-    float3 sunDirection = normalize( float3( 1.f, 0.f, -1.f ) );
+    //float3 sunDirection = normalize( float3( 1.f, 0.f, -1.f ) );
     float3 tbnMicroNormal = normalize( DecodeRGBtoXYZ( normalTexel.rgb ) );
     float3 worldMicroNormal = normalize( mul( tbnMicroNormal, tbnToWorld ) ); // surface normal
     float3 pixelToCameraNormal = normalize( c_cameraPosition - worldPosition ); // view vector
-    float3 pixelToLightNormal = normalize( -sunDirection ); // light direction
+    float3 pixelToLightNormal = normalize( -c_sunDirection ); // light direction
     float3 halfNormal = normalize( pixelToLightNormal + pixelToCameraNormal );
 	
     // BRDF

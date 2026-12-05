@@ -30,10 +30,11 @@ void DeleteWorldCBO()
 }
 
 //-----------------------------------------------------------------------------------------------
-void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Vec4 const& skyColor )
+void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Vec4 const& skyColor, Vec3 const& sunDirection )
 {
 	WorldConstants worldConstants;
 	worldConstants.c_cameraPosition = cameraPosition;
+	worldConstants.c_sunDirection = sunDirection;/* Vec3( 1.f, 0.f, -1.f )*/
 	worldConstants.c_sunIntensity = 1.f;
 	worldConstants.c_indoorLightColor = Vec4( 255, 230, 204, 255 ).ConvertFromColor();
 	worldConstants.c_outdoorLightColor = outdoorColor;

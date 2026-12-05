@@ -18,6 +18,8 @@ class ConstantBuffer;
 struct WorldConstants
 {
 	Vec3 c_cameraPosition;
+	float WORLD_EMPTY_PADDING;
+	Vec3 c_sunDirection;
 	float c_sunIntensity;
 	Vec4 c_indoorLightColor;
 	Vec4 c_outdoorLightColor;
@@ -29,6 +31,11 @@ struct WorldConstants
 };
 static const int k_worldConstantSlot = 8;
 extern ConstantBuffer* g_worldCBO;
+
+//-----------------------------------------------------------------------------------------------
+void CreateWorldCBO();
+void DeleteWorldCBO();
+void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Vec4 const& skyColor, Vec3 const& sunDirection );
 
 //-----------------------------------------------------------------------------------------------
 struct ChunkHeader
@@ -92,11 +99,13 @@ constexpr float SCREEN_CENTER_Y = SCREEN_SIZE_Y / 2.f;
 constexpr float DEBUG_LINE_THICKNESS = 0.2f;
 
 //-----------------------------------------------------------------------------------------------
-constexpr float WORLD_TIME_SCALE = 500.0f;
+constexpr float WORLD_TIME_SCALE = 1000.0f;
 static const Rgba8 DAY_COLOR = Rgba8( 200, 230, 255 );
 static const Rgba8 NIGHT_COLOR = Rgba8( 20, 20, 40 );
 static const Rgba8 DAY_FOG_COLOR = Rgba8( 255, 255, 255 );
 static const Rgba8 NIGHT_FOG_COLOR = Rgba8( 50, 50, 100 );
+constexpr float SUN_DIMENSION = 10.f;
+static const Rgba8 SUN_DAY_COLOR = Rgba8( 255, 255, 200 );
 
 //-----------------------------------------------------------------------------------------------
 constexpr float PLAYER_HEIGHT = 1.8f;
@@ -253,9 +262,6 @@ extern SoundID audio_testSound;
 
 //-----------------------------------------------------------------------------------------------
 void CreateSounds();
-void CreateWorldCBO();
-void DeleteWorldCBO();
-void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Vec4 const& skyColor );
 
 //-----------------------------------------------------------------------------------------------
 int LocalCoordsToIndex( IntVec3 const& localCoords );

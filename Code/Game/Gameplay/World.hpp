@@ -1,5 +1,6 @@
 #pragma once
 #include "Game/Gameplay/Chunk.hpp"
+#include "Game/Gameplay/Entities/Prop.hpp"
 #include "Game/Framework/BlockIterator.hpp"
 #include "Game/Framework/GameCommon.hpp"
 #include "Engine/Core/Clock.hpp"
@@ -86,4 +87,5 @@ public:
 
 private:
 	Clock* m_worldClock;
+	VertexList m_sunVerts;
 };

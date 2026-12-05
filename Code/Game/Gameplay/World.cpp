@@ -197,13 +197,26 @@ void World::Update( float deltaSeconds )
 		dayPercent = RangeMapClamped( timeOfDay, 0.625f, 0.75f, 1.0f, 0.0f );
 	}
 
+	float sunAngle = ( timeOfDay - 0.25f ) * 360.f;
+	float sunCos = CosDegrees( sunAngle );
+	float sunSin = SinDegrees( sunAngle );
+	Vec3 sunDirection = Vec3( sunCos, -0.55f, sunSin ).GetNormalized();
+
 	g_app->m_clearColor = Rgba8::InterpolateValues( NIGHT_COLOR, DAY_COLOR, dayPercent );
 	Rgba8 fogColor = Rgba8::InterpolateValues( NIGHT_FOG_COLOR, DAY_FOG_COLOR, dayPercent );
+	Rgba8 sunColor = Rgba8::InterpolateValues( NIGHT_COLOR, SUN_DAY_COLOR, dayPercent );
 
 	Vec4 skyColor = Vec4( g_app->m_clearColor );
 	Vec4 dayColor = Vec4( fogColor );
+	Vec3 sunPosition = m_player->m_position + ( sunDirection * CHUNK_ACTIVATION_RANGE * 2.f );
 
-	SetWorldConstants( g_game->m_worldCamera->GetPosition(), dayColor, skyColor );
+	m_sunVerts.clear();
+	AddVertsForCube( m_sunVerts, AABB3( -SUN_DIMENSION, -SUN_DIMENSION, -SUN_DIMENSION, 
+					 SUN_DIMENSION, SUN_DIMENSION, SUN_DIMENSION ), sunColor );
+	Mat44 translationMatrix = Mat44::MakeTranslation3D( sunPosition );
+	TransformVertexArray3D( m_sunVerts, translationMatrix );
+
+	SetWorldConstants( g_game->m_worldCamera->GetPosition(), dayColor, skyColor, sunDirection );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -217,6 +230,7 @@ void World::Render() const
 	}
 
 	m_player->Render();
+	g_engine->m_render->DrawVertexArray( m_sunVerts );
 }
 
 //-----------------------------------------------------------------------------------------------
