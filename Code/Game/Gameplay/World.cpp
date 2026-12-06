@@ -12,6 +12,7 @@
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/SpriteSheet.hpp"
+#include "Engine/Renderer/ShadowMap.hpp"
 #include "ThirdParty/SquirrelNoise/Noise/SmoothNoise.hpp"
 #include "ThirdParty/SquirrelNoise/Noise/RawNoise.hpp"
 #include <cmath>
@@ -111,6 +112,8 @@ World::World()
 	m_activeChunks.reserve( MAX_ACTIVE_CHUNKS );
 
 	m_worldClock = new Clock( Clock::GetSystemClock() );
+
+	m_shadowCamera = new Camera();
 	m_shadowMap = g_engine->m_render->CreateShadowMap( 200, 200 );
 }
 
@@ -1025,14 +1028,18 @@ void World::RenderShadowMap() const
 	Mat44 worldToLightClipTransform = GetWorldToLightTransform();
 	SetShadowConstants( worldToLightClipTransform );
 
-	//g_engine->m_render->SetShadowMap(  )
+	g_engine->m_render->BindShadowMap( m_shadowMap );
+	float width = static_cast<float>( m_shadowMap->GetWidth() );
+	float height = static_cast<float>( m_shadowMap->GetHeight() );
+	g_engine->m_render->BeginCamera( *m_shadowCamera, Vec2(), width, height, false );
+
+	g_engine->m_render->EndCamera( *m_shadowCamera );
+	g_engine->m_render->UnbindShadowMap();
 }
 
 //-----------------------------------------------------------------------------------------------
 void World::UpdateShadowCamera( Vec3 const& sunDirection, Vec3 const& focusPoint )
 {
-	Camera* shadowCamera = g_game->m_shadowCamera;
-
 	float shadowSize = 100.f;
 	float shadowDistance = 200.f;
 
@@ -1040,19 +1047,18 @@ void World::UpdateShadowCamera( Vec3 const& sunDirection, Vec3 const& focusPoint
 	Vec3 lightForward = -sunDirection;
 	EulerAngles lightOrientation = EulerAngles( lightForward, Vec3( 0.f, 0.f, 1.f ) );
 
-	shadowCamera->SetOrthoView( Vec2( -shadowSize, -shadowSize ), Vec2( shadowSize, shadowSize ), 0.1f, shadowDistance * 2.f );
-	shadowCamera->SetPositionAndOrientation( lightPosition, lightOrientation );
+	m_shadowCamera->SetOrthoView( Vec2( -shadowSize, -shadowSize ), Vec2( shadowSize, shadowSize ), 0.1f, shadowDistance * 2.f );
+	m_shadowCamera->SetPositionAndOrientation( lightPosition, lightOrientation );
 
-	shadowCamera->SetCameraToRenderTransform( g_game->m_worldCamera->GetCameraToRenderTransform() );
+	m_shadowCamera->SetCameraToRenderTransform( g_game->m_worldCamera->GetCameraToRenderTransform() );
 }
 
 //-----------------------------------------------------------------------------------------------
 Mat44 World::GetWorldToLightTransform() const
 {
-	Camera* shadowCamera = g_game->m_shadowCamera;
-	Mat44 worldToLight = shadowCamera->GetRenderToClipTransform() * 
-						 shadowCamera->GetCameraToRenderTransform() *
-						 shadowCamera->GetWorldToCameraTransform();
+	Mat44 worldToLight = m_shadowCamera->GetRenderToClipTransform() * 
+						 m_shadowCamera->GetCameraToRenderTransform() *
+						 m_shadowCamera->GetWorldToCameraTransform();
 
 	return worldToLight;
 

@@ -58,7 +58,6 @@ void Game::Startup()
 
 	m_worldCamera = new Camera();
 	m_screenCamera = new Camera();
-	m_shadowCamera = new Camera();
 
 	m_worldCamera->SetPerspectiveView( 2.f, 60.f, 0.1f, 1000.f );
 	m_worldCamera->SetCameraToRenderTransform( Mat44::DirectXCameraToRenderMatrix );

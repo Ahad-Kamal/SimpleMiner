@@ -12,6 +12,7 @@
 class Texture;
 class Player;
 struct ShadowMap;
+class Camera;
 
 //-----------------------------------------------------------------------------------------------
 typedef std::unordered_map<IntVec2, Chunk*> ChunkMap;
@@ -92,7 +93,10 @@ public:
 	Texture* m_chunkAmbOclTexture = nullptr;
 
 private:
-	Clock* m_worldClock;
+	Clock* m_worldClock = nullptr;
+
+	Camera*	m_shadowCamera = nullptr;
 	ShadowMap* m_shadowMap = nullptr; // creation and deletion handled by Renderer
+	
 	VertexList m_sunVerts;
 };

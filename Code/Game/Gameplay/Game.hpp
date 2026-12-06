@@ -60,7 +60,6 @@ public:
 
 	Camera*		m_worldCamera;
 	Camera*		m_screenCamera;
-	Camera*		m_shadowCamera;
 
 	Clock*		m_gameClock;
 
