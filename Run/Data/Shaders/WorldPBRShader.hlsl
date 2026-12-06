@@ -61,6 +61,12 @@ cbuffer WorldConstants : register( b8 )
     float c_maxFogPercent;
 };
 
+//-----------------------------------------------------------------------------------------------
+cbuffer ShadowConstants : register( b9 )
+{
+    float4x4 c_worldToLightClipTransform;    
+}
+
 #define PI 3.1415926535f
 
 //------------------------------------------------------------------------------------------------

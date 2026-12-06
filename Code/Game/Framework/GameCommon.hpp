@@ -7,6 +7,7 @@
 #include "Engine/Math/Vec4.hpp"
 #include "Engine/Math/RaycastUtils.hpp"
 #include "Engine/Core/Rgba8.hpp"
+#include "Engine/Math/Mat44.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -36,6 +37,19 @@ extern ConstantBuffer* g_worldCBO;
 void CreateWorldCBO();
 void DeleteWorldCBO();
 void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Vec4 const& skyColor, Vec3 const& sunDirection );
+
+//-----------------------------------------------------------------------------------------------
+struct ShadowConstants
+{
+	Mat44 c_worldToLightClipTransform;
+};
+static const int k_shadowConstantSlot = 9;
+extern ConstantBuffer* g_shadowCBO;
+
+//-----------------------------------------------------------------------------------------------
+void CreateShadowCBO();
+void DeleteShadowCBO();
+void SetShadowConstants( Mat44 const& worldToLightClipTransform );
 
 //-----------------------------------------------------------------------------------------------
 struct ChunkHeader

@@ -9,6 +9,7 @@ SoundID audio_music;
 SoundID audio_selectSound;
 SoundID audio_testSound;
 ConstantBuffer* g_worldCBO = nullptr;
+ConstantBuffer* g_shadowCBO = nullptr;
 
 //-----------------------------------------------------------------------------------------------
 void CreateSounds()
@@ -46,6 +47,29 @@ void SetWorldConstants( Vec3 const& cameraPosition, Vec4 const& outdoorColor, Ve
 
 	g_engine->m_render->CopyCPUToGPU( &worldConstants, sizeof( WorldConstants ), g_worldCBO );
 	g_engine->m_render->BindConstantBuffer( k_worldConstantSlot, g_worldCBO );
+}
+
+//-----------------------------------------------------------------------------------------------
+void CreateShadowCBO()
+{
+	g_shadowCBO = g_engine->m_render->CreateConstantBuffer( sizeof( ShadowConstants ) );
+}
+
+//-----------------------------------------------------------------------------------------------
+void DeleteShadowCBO()
+{
+	delete g_shadowCBO;
+	g_shadowCBO = nullptr;
+}
+
+//-----------------------------------------------------------------------------------------------
+void SetShadowConstants( Mat44 const& worldToLightClipTransform )
+{
+	ShadowConstants shadowConstants;
+	shadowConstants.c_worldToLightClipTransform = worldToLightClipTransform;
+
+	g_engine->m_render->CopyCPUToGPU( &shadowConstants, sizeof( ShadowConstants ), g_shadowCBO );
+	g_engine->m_render->BindConstantBuffer( k_shadowConstantSlot, g_shadowCBO );
 }
 
 //-----------------------------------------------------------------------------------------------

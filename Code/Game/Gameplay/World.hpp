@@ -11,6 +11,7 @@
 //-----------------------------------------------------------------------------------------------
 class Texture;
 class Player;
+struct ShadowMap;
 
 //-----------------------------------------------------------------------------------------------
 typedef std::unordered_map<IntVec2, Chunk*> ChunkMap;
@@ -67,10 +68,15 @@ public:
 	void RaycastVsWorld( GameRaycastResult& raycast );
 	bool IsPointInSolid( IntVec3 const& globalCoords );
 
+private:
+	void RenderShadowMap() const;
+
+	void UpdateShadowCamera( Vec3 const& sunDirection, Vec3 const& focusPoint );
+	Mat44 GetWorldToLightTransform() const;
+
 	float GetTime();
 	float GetTimeOfDay();
 
-private:
 	void AddDebugForChunk( IntVec2 chunkCoord );
 	IntVec2 GetNextNearestCoord( IntVec2 currentCoord );
 
@@ -87,5 +93,6 @@ public:
 
 private:
 	Clock* m_worldClock;
+	ShadowMap* m_shadowMap = nullptr; // creation and deletion handled by Renderer
 	VertexList m_sunVerts;
 };
