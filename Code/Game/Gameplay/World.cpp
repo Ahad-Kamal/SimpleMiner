@@ -114,7 +114,7 @@ World::World()
 	m_worldClock = new Clock( Clock::GetSystemClock() );
 
 	m_shadowCamera = new Camera();
-	m_shadowMap = g_engine->m_render->CreateShadowMap( 200, 200 );
+	m_shadowMap = g_engine->m_render->CreateShadowMap( 1024, 1024 );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -227,8 +227,6 @@ void World::Update( float deltaSeconds )
 //-----------------------------------------------------------------------------------------------
 void World::Render() const
 {
-	Shader* worldShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/WorldPBRShader", VertexType::VERTEX_PCUTBN );
-	g_engine->m_render->BindShader( worldShader );
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		chunk->Render();
@@ -1033,7 +1031,18 @@ void World::RenderShadowMap() const
 	float height = static_cast<float>( m_shadowMap->GetHeight() );
 	g_engine->m_render->BeginCamera( *m_shadowCamera, Vec2(), width, height, false );
 
-	g_engine->m_render->EndCamera( *m_shadowCamera );
+	Shader* shadowShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/Shadow", VertexType::VERTEX_PCUTBN );
+	g_engine->m_render->BindShader( shadowShader );
+	g_engine->m_render->RenderSetup();
+	g_engine->m_render->SetDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
+	g_engine->m_render->SetRasterizerState( RasterizerMode::SOLID_CULL_NONE );
+	for( auto& [ coord, chunk ] : m_activeChunks )
+	{
+		chunk->RenderForShadow();
+	}
+
+	g_engine->m_render->SetRasterizerState( RasterizerMode::SOLID_CULL_BACK );
+	g_engine->m_render->BeginCamera( *g_game->m_worldCamera );
 	g_engine->m_render->UnbindShadowMap();
 }
 
@@ -1050,7 +1059,7 @@ void World::UpdateShadowCamera( Vec3 const& sunDirection, Vec3 const& focusPoint
 	m_shadowCamera->SetOrthoView( Vec2( -shadowSize, -shadowSize ), Vec2( shadowSize, shadowSize ), 0.1f, shadowDistance * 2.f );
 	m_shadowCamera->SetPositionAndOrientation( lightPosition, lightOrientation );
 
-	m_shadowCamera->SetCameraToRenderTransform( g_game->m_worldCamera->GetCameraToRenderTransform() );
+	m_shadowCamera->SetCameraToRenderTransform( Mat44::DirectXCameraToRenderMatrix );
 }
 
 //-----------------------------------------------------------------------------------------------

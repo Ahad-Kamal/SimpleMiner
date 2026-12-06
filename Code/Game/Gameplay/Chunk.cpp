@@ -100,17 +100,31 @@ void Chunk::Render() const
 {
 	if( m_canRender )
 	{
+		Shader* worldShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/WorldPBRShader", VertexType::VERTEX_PCUTBN );
+		g_engine->m_render->BindShader( worldShader );
+
 		g_engine->m_render->RenderSetup( m_owner->m_chunkTexture, m_owner->m_chunkNormalTexture );
 		g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_indices.size() ), m_vbo, m_ibo );
 	}
 	if( g_game->m_debugDraw )
 	{
+		g_engine->m_render->BindDefaultShader();
+
 		g_engine->m_render->RenderSetup();
 		g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_debugIndices.size() ), m_debugVBO, m_debugIBO );
 	}
 
 	// Uncomment this if you want the game to run like shit lol
 	//g_engine->m_render->DrawVertexArray( m_vertices, m_indices, m_vbo, m_ibo );
+}
+
+//-----------------------------------------------------------------------------------------------
+void Chunk::RenderForShadow() const
+{
+	if( m_canRender )
+	{
+		g_engine->m_render->DrawVertexArrayNoCopy( static_cast<unsigned int>( m_indices.size() ), m_vbo, m_ibo );
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
