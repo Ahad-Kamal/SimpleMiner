@@ -4,9 +4,6 @@ struct VertexInput
     float3 modelPosition : POSITION;
     float4 color : COLOR;
     float2 uv : TEXCOORD;
-    float3 modelTangent : TANGENT;
-    float3 modelBitangent : BITANGENT;
-    float3 modelNormal : NORMAL;
 };
 
 //------------------------------------------------------------------------------------------------
@@ -30,9 +27,4 @@ float4 VertexMain( VertexInput input ) : SV_POSITION
     float4 lightClipPosition = mul( c_worldToLightClipTransform, worldPosition );
     
     return lightClipPosition;
-}
-
-float4 PixelMain() : SV_Target0
-{
-    return float4( 0.f, 0.f, 0.f, 0.f );
 }

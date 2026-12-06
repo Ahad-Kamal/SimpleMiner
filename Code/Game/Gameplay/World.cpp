@@ -1031,7 +1031,7 @@ void World::RenderShadowMap() const
 	float height = static_cast<float>( m_shadowMap->GetHeight() );
 	g_engine->m_render->BeginCamera( *m_shadowCamera, Vec2(), width, height, false );
 
-	Shader* shadowShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/Shadow", VertexType::VERTEX_PCUTBN );
+	Shader* shadowShader = g_engine->m_render->CreateOrGetShader( "Data/Shaders/Shadow", VertexType::VERTEX_PCU, false, false );
 	g_engine->m_render->BindShader( shadowShader );
 	g_engine->m_render->RenderSetup();
 	g_engine->m_render->SetDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
