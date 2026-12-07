@@ -114,7 +114,7 @@ World::World()
 	m_worldClock = new Clock( Clock::GetSystemClock() );
 
 	m_shadowCamera = new Camera();
-	m_shadowMap = g_engine->m_render->CreateShadowMap( 1024, 1024 );
+	m_shadowMap = g_engine->m_render->CreateShadowMap( 4096, 4096 );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -227,6 +227,10 @@ void World::Update( float deltaSeconds )
 //-----------------------------------------------------------------------------------------------
 void World::Render() const
 {
+	RenderShadowMap();
+	g_engine->m_render->BindShadowMapTexture( m_shadowMap, 5 );
+	//Texture* shadowTexture = g_engine->m_render->CreateTextureFromShadowMap( m_shadowMap );
+
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
 		chunk->Render();
@@ -234,8 +238,6 @@ void World::Render() const
 
 	m_player->Render();
 	g_engine->m_render->DrawVertexArray( m_sunVerts );
-
-	RenderShadowMap();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1026,6 +1028,7 @@ void World::RenderShadowMap() const
 	Mat44 worldToLightClipTransform = GetWorldToLightTransform();
 	SetShadowConstants( worldToLightClipTransform );
 
+	g_engine->m_render->BindTexture( nullptr, 5 );
 	g_engine->m_render->BindShadowMap( m_shadowMap );
 	float width = static_cast<float>( m_shadowMap->GetWidth() );
 	float height = static_cast<float>( m_shadowMap->GetHeight() );
@@ -1049,12 +1052,14 @@ void World::RenderShadowMap() const
 //-----------------------------------------------------------------------------------------------
 void World::UpdateShadowCamera( Vec3 const& sunDirection, Vec3 const& focusPoint )
 {
-	float shadowSize = 100.f;
+	float shadowSize = 75.f;
 	float shadowDistance = 200.f;
+	float shadowMapResolution = 4096.f;
 
-	Vec3 lightPosition = focusPoint + ( sunDirection * shadowDistance );
 	Vec3 lightForward = -sunDirection;
 	EulerAngles lightOrientation = EulerAngles( lightForward, Vec3( 0.f, 0.f, 1.f ) );
+
+	Vec3 lightPosition = focusPoint + ( sunDirection * shadowDistance );
 
 	m_shadowCamera->SetOrthoView( Vec2( -shadowSize, -shadowSize ), Vec2( shadowSize, shadowSize ), 0.1f, shadowDistance * 2.f );
 	m_shadowCamera->SetPositionAndOrientation( lightPosition, lightOrientation );

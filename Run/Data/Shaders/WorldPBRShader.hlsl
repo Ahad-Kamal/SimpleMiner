@@ -75,6 +75,7 @@ Texture2D normalTexture : register( t1 );
 Texture2D metallicTexture : register( t2 );
 Texture2D roughnessTexture : register( t3 );
 Texture2D aoTexture : register( t4 );
+Texture2D shadowTexture : register( t5 );
 
 //------------------------------------------------------------------------------------------------
 SamplerState albedoSampler : register( s0 );
@@ -82,6 +83,7 @@ SamplerState normalSampler : register( s1 );
 SamplerState metallicSampler : register( s2 );
 SamplerState roughnessSampler : register( s3 );
 SamplerState aoSampler : register( s4 );
+SamplerComparisonState shadowSampler : register( s5 );
 
 //-----------------------------------------------------------------------------------------------
 float3 EncodeXYZtoRGB( float3 xyzInput )
@@ -176,6 +178,48 @@ float3 BidirReflectDistFunction( float D, float G, float3 F, float3 surfaceNorma
     return numerator / max( denominator, 0.000001f );
 }
 
+//-----------------------------------------------------------------------------------------------
+float GetShadowValue( float3 worldPosition, float3 worldNormal )
+{
+    float shadowValue = 0.f;
+
+    float4 lightClipPosition = mul( c_worldToLightClipTransform, float4( worldPosition, 1.f ) );
+
+    if( lightClipPosition.w > 0.f )
+    {
+        float3 lightNDC = lightClipPosition.xyz / lightClipPosition.w;
+
+        // If the position is inside the shadow map's range
+        if( lightNDC.x >= -1.f && lightNDC.x <= 1.f && lightNDC.y >= -1.f && lightNDC.y <= 1.f && lightNDC.z >= 0.f && lightNDC.z <= 1.f )
+        {
+            // Convert NDC to texture UVs
+            float2 shadowUV = float2( ( lightNDC.x * 0.5f ) + 0.5f, 0.5f - ( lightNDC.y * 0.5f ) );
+
+            float bias = 0.0001f;
+            float currentDepth = lightNDC.z - bias;
+
+            // PCF                      
+            float2 texelSize;
+            shadowTexture.GetDimensions( texelSize.x, texelSize.y );
+            texelSize = 1.f / texelSize;
+            
+            for( int x = -1; x <= 1; x++ )
+            {
+                for( int y = -1; y <= 1; y++ )
+                {
+                    float2 offset = float2( x, y ) * texelSize;
+                    
+                    shadowValue += shadowTexture.SampleCmpLevelZero( shadowSampler, shadowUV + offset, currentDepth );
+                }
+            }       
+            
+            shadowValue /= 9.f;
+        }
+    }
+
+    return shadowValue;
+}
+
 //------------------------------------------------------------------------------------------------
 PixelInput VertexMain( VertexInput input )
 {
@@ -258,13 +302,14 @@ float4 PixelMain( PixelInput input ) : SV_Target0
     float3 diffuse = kd * ( baseColor.rgb / PI );
     
     // Light Radiance
-    float3 radiance = ( diffuse + specular ) * c_outdoorLightColor.rgb * c_sunIntensity * max( dot( worldMicroNormal, pixelToLightNormal ), 0.f );
-   
+    float3 directLighting = ( diffuse + specular ) * c_outdoorLightColor.rgb * c_sunIntensity * max( dot( worldMicroNormal, pixelToLightNormal ), 0.f );
+    directLighting *= GetShadowValue( input.worldPosition, input.worldNormal );
+    
 	// Ambiance
-    float3 ambiance = baseColor.rgb * lightColor.rgb * ao;
+    float3 ambientLighting = baseColor.rgb * lightColor.rgb * ao;
     
     // Final Color
-    float4 finalColor = float4( ambiance + radiance, baseColor.a );
+    float4 finalColor = float4( ambientLighting + directLighting, baseColor.a );
     
     float distance = length( c_cameraPosition - input.worldPosition.xyz );
     float fogPercent = ( distance - c_minFogDistance ) / ( c_maxFogDistance - c_minFogDistance );
