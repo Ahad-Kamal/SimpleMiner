@@ -181,7 +181,7 @@ float3 BidirReflectDistFunction( float D, float G, float3 F, float3 surfaceNorma
 //-----------------------------------------------------------------------------------------------
 float GetShadowValue( float3 worldPosition, float3 worldNormal )
 {
-    float shadowValue = 0.f;
+    float shadowValue = 1.f;
 
     float4 lightClipPosition = mul( c_worldToLightClipTransform, float4( worldPosition, 1.f ) );
 
@@ -195,7 +195,7 @@ float GetShadowValue( float3 worldPosition, float3 worldNormal )
             // Convert NDC to texture UVs
             float2 shadowUV = float2( ( lightNDC.x * 0.5f ) + 0.5f, 0.5f - ( lightNDC.y * 0.5f ) );
 
-            float bias = 0.0001f;
+            float bias = 0.001f;
             float currentDepth = lightNDC.z - bias;
 
             // PCF                      

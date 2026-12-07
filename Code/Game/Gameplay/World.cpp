@@ -114,7 +114,7 @@ World::World()
 	m_worldClock = new Clock( Clock::GetSystemClock() );
 
 	m_shadowCamera = new Camera();
-	m_shadowMap = g_engine->m_render->CreateShadowMap( 4096, 4096 );
+	m_shadowMap = g_engine->m_render->CreateShadowMap( 2048, 2048 );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -188,6 +188,7 @@ void World::Update( float deltaSeconds )
 
 	float timeOfDay = GetTimeOfDay();
 	float dayPercent = 0.f;
+
 	if( timeOfDay >= 0.25f && timeOfDay < 0.375f )
 	{
 		dayPercent = RangeMapClamped( timeOfDay, 0.25f, 0.375f, 0.0f, 1.0f );
@@ -1052,13 +1053,13 @@ void World::RenderShadowMap() const
 //-----------------------------------------------------------------------------------------------
 void World::UpdateShadowCamera( Vec3 const& sunDirection, Vec3 const& focusPoint )
 {
-	float shadowSize = 75.f;
+	float shadowSize = 100.f;
 	float shadowDistance = 200.f;
 
-	Vec3 lightForward = -sunDirection;
+	Vec3 lightForward = -sunDirection.GetNormalized();
 	EulerAngles lightOrientation = EulerAngles( lightForward, Vec3( 0.f, 0.f, 1.f ) );
 
-	Vec3 lightPosition = focusPoint + ( sunDirection * shadowDistance );
+	Vec3 lightPosition = focusPoint + ( sunDirection.GetNormalized() * shadowDistance );
 
 	m_shadowCamera->SetOrthoView( Vec2( -shadowSize, -shadowSize ), Vec2( shadowSize, shadowSize ), 0.1f, shadowDistance * 2.f );
 	m_shadowCamera->SetPositionAndOrientation( lightPosition, lightOrientation );
