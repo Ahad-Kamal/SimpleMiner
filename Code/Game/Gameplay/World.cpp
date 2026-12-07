@@ -1054,7 +1054,6 @@ void World::UpdateShadowCamera( Vec3 const& sunDirection, Vec3 const& focusPoint
 {
 	float shadowSize = 75.f;
 	float shadowDistance = 200.f;
-	float shadowMapResolution = 4096.f;
 
 	Vec3 lightForward = -sunDirection;
 	EulerAngles lightOrientation = EulerAngles( lightForward, Vec3( 0.f, 0.f, 1.f ) );
