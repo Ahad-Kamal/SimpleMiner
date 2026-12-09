@@ -230,11 +230,23 @@ void World::Render() const
 {
 	RenderShadowMap();
 	g_engine->m_render->BindShadowMapTexture( m_shadowMap, 5 );
-	//Texture* shadowTexture = g_engine->m_render->CreateTextureFromShadowMap( m_shadowMap );
 
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
-		chunk->Render();
+		Vec3 cameraForward = m_player->m_orientation.GetForwardDir_IFwd_JLeft_KUp().GetNormalized();
+
+		Vec3 chunkMins = chunk->m_bounds.m_mins;
+		Vec3 positionToChunkMins = ( chunkMins - m_player->m_position ).GetNormalized();
+		float fwdDotToChunkMins = DotProduct3D( cameraForward, positionToChunkMins );
+
+		Vec3 chunkMaxs = chunk->m_bounds.m_maxs;
+		Vec3 positionToChunkMaxs = ( chunkMaxs - m_player->m_position ).GetNormalized();
+		float fwdDotToChunkMaxs = DotProduct3D( cameraForward, positionToChunkMaxs );
+
+		if( fwdDotToChunkMins >= 0.f || fwdDotToChunkMaxs >= 0.f )
+		{
+			chunk->Render();
+		}
 	}
 
 	m_player->Render();
@@ -294,7 +306,7 @@ void World::ActivateCompletedChunks()
 {
 	int chunksActivated = 0;
 
-	while( true )
+	while( true && chunksActivated < 1 )
 	{
 		// Retrieve Job
 		ChunkJob* completedJob = static_cast<ChunkJob*>( g_engine->m_jobSys->RetreiveNextCompletedJob() );
@@ -1040,9 +1052,23 @@ void World::RenderShadowMap() const
 	g_engine->m_render->RenderSetup();
 	g_engine->m_render->SetDepthMode( DepthMode::READ_WRITE_LESS_EQUAL );
 	g_engine->m_render->SetRasterizerState( RasterizerMode::SOLID_CULL_NONE );
+
 	for( auto& [ coord, chunk ] : m_activeChunks )
 	{
-		chunk->RenderForShadow();
+		Vec3 cameraForward = m_player->m_orientation.GetForwardDir_IFwd_JLeft_KUp().GetNormalized();
+
+		Vec3 chunkMins = chunk->m_bounds.m_mins;
+		Vec3 positionToChunkMins = ( chunkMins - m_player->m_position ).GetNormalized();
+		float fwdDotToChunkMins = DotProduct3D( cameraForward, positionToChunkMins );
+
+		Vec3 chunkMaxs = chunk->m_bounds.m_maxs;
+		Vec3 positionToChunkMaxs = ( chunkMaxs - m_player->m_position ).GetNormalized();
+		float fwdDotToChunkMaxs = DotProduct3D( cameraForward, positionToChunkMaxs );
+
+		if( fwdDotToChunkMins >= 0.f || fwdDotToChunkMaxs >= 0.f )
+		{
+			chunk->RenderForShadow();
+		}
 	}
 
 	g_engine->m_render->SetRasterizerState( RasterizerMode::SOLID_CULL_BACK );
